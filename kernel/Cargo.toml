@@ -1,0 +1,8 @@
+[package]
+name = "kernel"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+uuid.workspace = true
+serde.workspace = true

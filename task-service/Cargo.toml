@@ -1,0 +1,21 @@
+[package]
+name = "task-service"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+log.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+
+kernel = { path = "../kernel" }
+contracts = { path = "../contracts" }
+shared-infra = { path = "../shared-infra" }
+
+axum = { version = "0.8.9", default-features = false, features = [
+  "http1",
+  "http2",
+  "json",
+  "tokio",
+  "tracing",
+] }

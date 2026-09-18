@@ -1,0 +1,6 @@
+[package]
+name = "notification-service"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
