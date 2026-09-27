@@ -4,18 +4,21 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-log.workspace = true
-tokio.workspace = true
 anyhow.workspace = true
+tracing.workspace = true
 
-kernel = { path = "../kernel" }
-contracts = { path = "../contracts" }
-shared-infra = { path = "../shared-infra" }
+serde.workspace = true
+figment.workspace = true
 
-axum = { version = "0.8.9", default-features = false, features = [
-  "http1",
-  "http2",
-  "json",
-  "tokio",
-  "tracing",
-] }
+tokio.workspace = true
+# futures-lite.workspace = true
+
+axum.workspace = true
+tower-http.workspace = true
+
+# lapin.workspace = true
+
+infra = { path = "../infra" }
+
+# kernel = { path = "../kernel" }
+# contracts = { path = "../contracts" }

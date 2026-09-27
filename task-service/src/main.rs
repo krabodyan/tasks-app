@@ -2,8 +2,10 @@ use anyhow::Result;
 use axum::Router;
 use axum::response::IntoResponse;
 use axum::routing::get;
-use shared_infra::signal::exit_signal;
-use tokio::net::TcpListener;
+
+use crate::config::ServiceConfig;
+
+mod config;
 
 async fn hello_path() -> impl IntoResponse {
 	"hello world"
@@ -11,18 +13,17 @@ async fn hello_path() -> impl IntoResponse {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-	shared_infra::telemetry::init();
-
-	let listener = TcpListener::bind("0.0.0.0:8080").await?;
+	infra::tracing::init();
 
 	let app = Router::new().route("/health", get(hello_path));
 
-	axum::serve(listener, app)
-		.with_graceful_shutdown(exit_signal())
-		.into_future()
-		.await?;
+	let ServiceConfig { http, amqp } = ServiceConfig::extract()?;
 
-	log::info!("shutdown");
+	let amqp = infra::amqp::connect(&amqp).await?;
+
+	infra::listener::serve(http, app).await?;
+
+	infra::amqp::close(&amqp).await;
 
 	Ok(())
 }

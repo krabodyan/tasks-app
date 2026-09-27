@@ -1,7 +1,7 @@
 use tokio::signal::unix::{SignalKind, signal};
 
 pub async fn exit_signal() {
-	log::info!("signal start");
+	tracing::trace!("signal start");
 
 	let mut sigint = signal(SignalKind::interrupt())
 		.expect("failed to install SIGINT handler");
@@ -11,10 +11,10 @@ pub async fn exit_signal() {
 
 	tokio::select! {
 		_ = sigint.recv() => {
-			log::info!("SIGINT received");
+			tracing::warn!("SIGINT received");
 		},
 		_ = sigterm.recv() => {
-			log::info!("SIGTERM received");
+			tracing::warn!("SIGTERM received");
 		},
 	}
 }

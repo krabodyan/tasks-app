@@ -1,11 +1,11 @@
-use log::level_filters::LevelFilter;
+use tracing::level_filters::LevelFilter;
 use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::fmt::time::ChronoLocal;
 use tracing_subscriber::prelude::*;
 use tracing_subscriber::{EnvFilter, registry};
 
 pub fn init() {
-	let timer = ChronoLocal::new("[%H:%M:%S]".to_string());
+	let timer = ChronoLocal::new(String::from("[%H:%M:%S]"));
 
 	let layer_fmt = tracing_subscriber::fmt::layer()
 		.compact()
