@@ -17,25 +17,10 @@ resolver = "2"
 anyhow = { version = "1.0.104", default-features = false }
 tracing = { version = "0.1.44", default-features = false }
 
-[workspace.dependencies.figment]
-version = "0.10.19"
+[workspace.dependencies.thiserror]
+version = "2.0.21"
 default-features = false
-features = ["env"]
-
-[workspace.dependencies.lapin]
-version = "4.12.0"
-default-features = false
-features = ["rustls", "tokio"]
-
-[workspace.dependencies.axum]
-version = "0.8.9"
-default-features = false
-features = ["http1", "http2", "json", "tokio", "tracing"]
-
-[workspace.dependencies.tower-http]
-version = "0.7.1"
-default-features = false
-features = ["trace"]
+features = ["std"]
 
 [workspace.dependencies.chrono]
 version = "0.4.45"
@@ -51,6 +36,31 @@ features = ["std", "derive"]
 version = "1.26.1"
 default-features = false
 features = ["v4", "serde"]
+
+[workspace.dependencies.figment]
+version = "0.10.19"
+default-features = false
+features = ["env"]
+
+[workspace.dependencies.sqlx]
+version = "0.9.0"
+default-features = false
+features = ["postgres", "runtime-tokio", "tls-none", "uuid", "chrono"]
+
+[workspace.dependencies.lapin]
+version = "4.12.0"
+default-features = false
+features = ["rustls", "tokio"]
+
+[workspace.dependencies.axum]
+version = "0.8.9"
+default-features = false
+features = ["http1", "http2", "json", "tokio", "tracing"]
+
+[workspace.dependencies.tower-http]
+version = "0.7.1"
+default-features = false
+features = ["trace"]
 
 [workspace.dependencies.tokio]
 version = "1.53.1"

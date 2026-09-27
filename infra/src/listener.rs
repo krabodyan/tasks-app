@@ -3,7 +3,7 @@ use axum::Router;
 use tokio::net::TcpListener;
 use tower_http::trace::{DefaultMakeSpan, TraceLayer};
 
-use crate::config::http::HttpConfig;
+use crate::config::HttpConfig;
 use crate::signal::exit_signal;
 
 pub async fn serve(config: HttpConfig, router: Router) -> Result<()> {

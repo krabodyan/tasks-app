@@ -58,7 +58,8 @@ services:
     command: [ "start-dev" ]
 
     depends_on:
-      - postgres-kc
+      postgres-kc:
+        condition: service_healthy
 
     labels:
       - "traefik.enable=true"
@@ -115,6 +116,9 @@ services:
 
   postgres-dev:
     image: postgres:17
+
+    ports:
+      - 5432:5432
 
     environment:
       - POSTGRES_DB=taskflow
