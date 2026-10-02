@@ -1,3 +1,7 @@
-pub mod repository;
-pub mod task;
-pub mod task_list;
+mod repository;
+mod task;
+mod task_list;
+
+pub use repository::{DomainError, Result, TaskListRepository, TaskRepository};
+pub use task::{AssignmentState, Task, TaskStatus};
+pub use task_list::TaskList;

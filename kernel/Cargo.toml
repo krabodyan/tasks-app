@@ -5,4 +5,5 @@ edition.workspace = true
 
 [dependencies]
 uuid.workspace = true
+sqlx.workspace = true
 serde.workspace = true

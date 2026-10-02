@@ -32,6 +32,11 @@ version = "1.0.229"
 default-features = false
 features = ["std", "derive"]
 
+[workspace.dependencies.serde_json]
+version = "1.0.151"
+default-features = false
+features = ["std"]
+
 [workspace.dependencies.uuid]
 version = "1.26.1"
 default-features = false
@@ -45,7 +50,7 @@ features = ["env"]
 [workspace.dependencies.sqlx]
 version = "0.9.0"
 default-features = false
-features = ["postgres", "runtime-tokio", "tls-none", "uuid", "chrono"]
+features = ["postgres", "runtime-tokio", "tls-none", "uuid", "chrono", "derive"]
 
 [workspace.dependencies.lapin]
 version = "4.12.0"
@@ -55,7 +60,7 @@ features = ["rustls", "tokio"]
 [workspace.dependencies.axum]
 version = "0.8.9"
 default-features = false
-features = ["http1", "http2", "json", "tokio", "tracing"]
+features = ["http1", "http2", "json", "tokio", "tracing", "macros"]
 
 [workspace.dependencies.tower-http]
 version = "0.7.1"

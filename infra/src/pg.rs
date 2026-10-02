@@ -17,5 +17,5 @@ pub async fn close(pg: &PgPool) {
 
 	pg.close().await;
 
-	tracing::debug!("pgpool closed: {}", pg.is_closed());
+	tracing::debug!("pgpool closed");
 }

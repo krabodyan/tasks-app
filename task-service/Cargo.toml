@@ -17,7 +17,8 @@ tokio.workspace = true
 axum.workspace = true
 tower-http.workspace = true
 
-infra = { path = "../infra" }
+sqlx.workspace = true
 
+infra = { path = "../infra" }
 kernel = { path = "../kernel" }
 contracts = { path = "../contracts" }

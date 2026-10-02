@@ -6,6 +6,7 @@ use tower_http::trace::{DefaultMakeSpan, TraceLayer};
 use crate::config::HttpConfig;
 use crate::signal::exit_signal;
 
+
 pub async fn serve(config: HttpConfig, router: Router) -> Result<()> {
 	let addr = config.addr();
 

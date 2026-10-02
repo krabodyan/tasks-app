@@ -4,6 +4,7 @@ use uuid::Uuid;
 macro_rules! impl_id {
 	($ty:ty) => {
 		impl $ty {
+			#[must_use]
 			pub fn new(id: Uuid) -> Self {
 				Self(id)
 			}
@@ -17,20 +18,29 @@ macro_rules! impl_id {
 	};
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(
+	Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type,
+)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct TaskId(Uuid);
 
 impl_id!(TaskId);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(
+	Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type,
+)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct ListId(Uuid);
 
 impl_id!(ListId);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(
+	Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type,
+)]
 #[serde(transparent)]
+#[sqlx(transparent)]
 pub struct UserId(Uuid);
 
 impl_id!(UserId);
