@@ -1,7 +1,6 @@
 use kernel::{ListId, UserId};
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct TaskList {
 	id: ListId,
 	owner: UserId,
@@ -9,6 +8,18 @@ pub struct TaskList {
 }
 
 impl TaskList {
+	#[must_use]
+	pub fn new<T>(owner: UserId, name: T) -> Self
+	where
+		T: Into<String>,
+	{
+		Self {
+			id: ListId::new(),
+			owner,
+			name: name.into(),
+		}
+	}
+
 	#[must_use]
 	pub fn id(&self) -> ListId {
 		self.id

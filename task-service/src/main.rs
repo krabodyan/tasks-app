@@ -20,20 +20,22 @@ async fn main() -> Result<()> {
 
 	let pg = infra::pg::connect(&pg)
 		.await
-		.context("postgres connection failed")?;
+		.context("pg connection failed")?;
 
-	let app = {
-		let state = api::AppState {
-			tasks: PgTaskRepository::new(pg.clone()),
-			lists: PgTaskListRepository::new(pg.clone()),
-		};
+	let router = {
+		let state = api::AppState::new(
+			PgTaskRepository::new(pg.clone()),
+			PgTaskListRepository::new(pg.clone()),
+		);
 		api::router(state)
 	};
 
-	infra::http::serve(http, app).await?;
+	infra::http::serve(http, router).await?;
 
 	infra::amqp::close(&amqp).await;
 	infra::pg::close(&pg).await;
+
+	tracing::debug!("shutdown");
 
 	Ok(())
 }

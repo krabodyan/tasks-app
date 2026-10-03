@@ -12,7 +12,7 @@ pub async fn connect(config: &AmqpConfig) -> Result<Connection> {
 }
 
 pub async fn close(conn: &Connection) {
-	tracing::debug!("shutting down mqp...");
+	tracing::debug!("shutting down amqp...");
 
 	if let Err(err) = conn.close(200, "shutdown".into()).await {
 		tracing::error!("failed to close amqp: {err}");

@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 #[derive(
 	Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type,
 )]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum TaskStatus {
 	Todo,
 	InProgress,
@@ -14,13 +16,15 @@ pub enum TaskStatus {
 #[derive(
 	Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type,
 )]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum AssignmentState {
 	None,
 	Pending,
 	Confirmed,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Task {
 	id: TaskId,
 	list_id: ListId,
@@ -36,6 +40,25 @@ pub struct Task {
 }
 
 impl Task {
+	#[must_use]
+	pub fn new(
+		list_id: ListId,
+		title: String,
+		description: Option<String>,
+		due_date: Option<DateTime<Utc>>,
+	) -> Self {
+		Self {
+			id: TaskId::new(),
+			list_id,
+			title,
+			description,
+			status: TaskStatus::Todo,
+			due_date,
+			assignee: None,
+			assignment_state: AssignmentState::None,
+		}
+	}
+
 	#[must_use]
 	pub fn id(&self) -> TaskId {
 		self.id
@@ -74,5 +97,17 @@ impl Task {
 	#[must_use]
 	pub fn assignment_state(&self) -> AssignmentState {
 		self.assignment_state
+	}
+
+	pub fn set_title(&mut self, title: String) {
+		self.title = title;
+	}
+
+	pub fn set_description(&mut self, description: Option<String>) {
+		self.description = description;
+	}
+
+	pub fn set_due_date(&mut self, due_date: Option<DateTime<Utc>>) {
+		self.due_date = due_date;
 	}
 }

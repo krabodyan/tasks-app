@@ -1,8 +1,6 @@
 mod envelope;
-// mod event;
 
 pub use envelope::Envelope;
-// pub use event::TaskEventV1;
 
 pub const EXCHANGE: &str = "taskflow.events";
 pub const EXCHANGE_DLX: &str = "taskflow.dlx";

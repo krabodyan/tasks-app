@@ -128,6 +128,9 @@ expect_status "POST /tasks/ с битым JSON -> 4xx" "4[0-9][0-9]"
 request POST /lists '{"name":"no owner"}'
 expect_status "POST /lists без owner -> 4xx" "4[0-9][0-9]"
 
+request POST /tasks/ "$(jq -nc --arg list "$(uuid)" '{list_id: $list, title: "orphan"}')"
+expect_status "POST /tasks/ с несуществующим list_id -> 404" "404"
+
 echo
 echo -e "passed: ${GREEN}$PASS${NC}, failed: ${RED}$FAIL${NC}"
 [[ "$FAIL" -eq 0 ]]

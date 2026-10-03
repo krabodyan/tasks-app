@@ -1,17 +1,48 @@
+use std::sync::Arc;
+
 use axum::Router;
+use axum::extract::{FromRef, State};
 use axum::response::IntoResponse;
 use axum::routing::{get, patch, post};
 
 mod dto;
+mod error;
 mod lists;
 mod tasks;
 
-use crate::persistence::pg::{PgTaskListRepository, PgTaskRepository};
+use crate::domain::{TaskListRepository, TaskRepository};
+
+pub type ListRepo = State<Arc<dyn TaskListRepository>>;
+pub type TaskRepo = State<Arc<dyn TaskRepository>>;
 
 #[derive(Clone)]
 pub struct AppState {
-	pub tasks: PgTaskRepository,
-	pub lists: PgTaskListRepository,
+	tasks: Arc<dyn TaskRepository>,
+	lists: Arc<dyn TaskListRepository>,
+}
+
+impl FromRef<AppState> for Arc<dyn TaskRepository> {
+	fn from_ref(input: &AppState) -> Self {
+		Arc::clone(&input.tasks)
+	}
+}
+
+impl FromRef<AppState> for Arc<dyn TaskListRepository> {
+	fn from_ref(input: &AppState) -> Self {
+		Arc::clone(&input.lists)
+	}
+}
+
+impl AppState {
+	pub fn new(
+		tasks: impl TaskRepository + 'static,
+		lists: impl TaskListRepository + 'static,
+	) -> Self {
+		Self {
+			tasks: Arc::new(tasks),
+			lists: Arc::new(lists),
+		}
+	}
 }
 
 pub async fn health() -> impl IntoResponse {

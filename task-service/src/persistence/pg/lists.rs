@@ -1,7 +1,7 @@
+use async_trait::async_trait;
 use kernel::{ListId, UserId};
 use sqlx::PgPool;
 
-use super::storage;
 use crate::domain::{Result, TaskList, TaskListRepository};
 
 #[derive(Clone)]
@@ -16,6 +16,7 @@ impl PgTaskListRepository {
 	}
 }
 
+#[async_trait]
 impl TaskListRepository for PgTaskListRepository {
 	async fn insert(&self, list: &TaskList) -> Result<()> {
 		sqlx::query(
@@ -30,8 +31,7 @@ impl TaskListRepository for PgTaskListRepository {
 		.bind(list.owner())
 		.bind(list.name())
 		.execute(&self.pool)
-		.await
-		.map_err(storage)?;
+		.await?;
 
 		Ok(())
 	}
@@ -47,7 +47,7 @@ impl TaskListRepository for PgTaskListRepository {
 		.bind(id)
 		.fetch_optional(&self.pool)
 		.await
-		.map_err(storage)
+		.map_err(Into::into)
 	}
 
 	async fn find_by_owner(&self, owner: UserId) -> Result<Vec<TaskList>> {
@@ -61,6 +61,6 @@ impl TaskListRepository for PgTaskListRepository {
 		.bind(owner)
 		.fetch_all(&self.pool)
 		.await
-		.map_err(storage)
+		.map_err(Into::into)
 	}
 }

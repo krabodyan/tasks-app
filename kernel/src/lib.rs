@@ -5,8 +5,20 @@ macro_rules! impl_id {
 	($ty:ty) => {
 		impl $ty {
 			#[must_use]
-			pub fn new(id: Uuid) -> Self {
-				Self(id)
+			pub fn new() -> Self {
+				Self(Uuid::new_v4())
+			}
+		}
+
+		impl Default for $ty {
+			fn default() -> Self {
+				Self::new()
+			}
+		}
+
+		impl From<Uuid> for $ty {
+			fn from(value: Uuid) -> Self {
+				Self(value)
 			}
 		}
 

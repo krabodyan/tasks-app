@@ -1,7 +1,7 @@
+use async_trait::async_trait;
 use kernel::{ListId, TaskId};
 use sqlx::PgPool;
 
-use super::storage;
 use crate::domain::{DomainError, Result, Task, TaskRepository};
 
 #[derive(Clone)]
@@ -16,6 +16,7 @@ impl PgTaskRepository {
 	}
 }
 
+#[async_trait]
 impl TaskRepository for PgTaskRepository {
 	async fn insert(&self, task: &Task) -> Result<()> {
 		sqlx::query(
@@ -23,7 +24,7 @@ impl TaskRepository for PgTaskRepository {
 			INSERT INTO tasks
 			(id, list_id, title, description, status, due_date, assignee, assignment_state)
 			VALUES
-			($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			($1, $2, $3, $4, $5, $6, $7, $8)
 			"
 		)
 		.bind(task.id())
@@ -36,7 +37,12 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.assignment_state())
 		.execute(&self.pool)
 		.await
-		.map_err(storage)?;
+		.map_err(|err| match err {
+			sqlx::Error::Database(e) if e.is_foreign_key_violation() => {
+				DomainError::NotFound
+			}
+			other => other.into()
+		})?;
 
 		Ok(())
 	}
@@ -63,8 +69,7 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.assignee())
 		.bind(task.assignment_state())
 		.execute(&self.pool)
-		.await
-		.map_err(storage)?;
+		.await?;
 
 		if res.rows_affected() == 0 {
 			return Err(DomainError::NotFound);
@@ -83,7 +88,7 @@ impl TaskRepository for PgTaskRepository {
 		.bind(id)
 		.fetch_optional(&self.pool)
 		.await
-		.map_err(storage)
+		.map_err(Into::into)
 	}
 
 	async fn find_by_list(&self, list_id: ListId) -> Result<Vec<Task>> {
@@ -96,6 +101,6 @@ impl TaskRepository for PgTaskRepository {
 		.bind(list_id)
 		.fetch_all(&self.pool)
 		.await
-		.map_err(storage)
+		.map_err(Into::into)
 	}
 }
