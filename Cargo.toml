@@ -13,9 +13,15 @@ members = [
 ]
 resolver = "2"
 
-[workspace.dependencies]
-anyhow = { version = "1.0.104", default-features = false }
-tracing = { version = "0.1.44", default-features = false }
+[workspace.dependencies.anyhow]
+version = "1.0.104"
+default-features = false
+features = ["std"]
+
+[workspace.dependencies.tracing]
+version = "0.1.44"
+default-features = false
+features = ["std"]
 
 [workspace.dependencies.thiserror]
 version = "2.0.21"
@@ -59,7 +65,16 @@ features = ["env"]
 [workspace.dependencies.sqlx]
 version = "0.9.0"
 default-features = false
-features = ["postgres", "runtime-tokio", "tls-none", "uuid", "chrono", "derive"]
+features = [
+  "postgres",
+  "runtime-tokio",
+  "tls-none",
+  "uuid",
+  "chrono",
+  "derive",
+  "migrate",
+  "macros",
+]
 
 [workspace.dependencies.lapin]
 version = "4.12.0"
@@ -69,7 +84,7 @@ features = ["rustls", "tokio"]
 [workspace.dependencies.axum]
 version = "0.8.9"
 default-features = false
-features = ["http1", "http2", "json", "tokio", "tracing", "macros"]
+features = ["http1", "http2", "json", "query", "tokio", "tracing", "macros"]
 
 [workspace.dependencies.tower-http]
 version = "0.7.1"

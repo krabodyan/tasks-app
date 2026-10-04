@@ -13,16 +13,6 @@ impl PgConfig {
 	}
 }
 
-impl Default for PgConfig {
-	fn default() -> Self {
-		Self {
-			addr: String::from(
-				"postgres://taskflow:taskflow@127.0.0.1:5432/taskflow",
-			),
-		}
-	}
-}
-
 impl figment::Provider for PgConfig {
 	fn metadata(&self) -> figment::Metadata {
 		Metadata::named("pg config")

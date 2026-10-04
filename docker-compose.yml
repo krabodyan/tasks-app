@@ -61,6 +61,10 @@ services:
       postgres-kc:
         condition: service_healthy
 
+    # dev only
+    ports:
+      - 8080:8080
+
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.keycloak.rule=Host(`auth.taskflow.local`)"
@@ -114,7 +118,7 @@ services:
 
   # --------------------------------------
 
-  postgres-dev:
+  postgres:
     image: postgres:17
 
     ports:
@@ -127,5 +131,6 @@ services:
 
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
     <<: *common-postgres

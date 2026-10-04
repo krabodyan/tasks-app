@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 
 use crate::config::ServiceConfig;
-use crate::persistence::pg::{PgTaskListRepository, PgTaskRepository};
+use crate::persistence::{PgTaskListRepository, PgTaskRepository};
 
 mod api;
 mod config;
@@ -21,6 +21,11 @@ async fn main() -> Result<()> {
 	let pg = infra::pg::connect(&pg)
 		.await
 		.context("pg connection failed")?;
+
+	sqlx::migrate!("./migrations/")
+		.run(&pg)
+		.await
+		.context("pg migrate failed")?;
 
 	let router = {
 		let state = api::AppState::new(

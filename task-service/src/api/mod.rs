@@ -34,6 +34,7 @@ impl FromRef<AppState> for Arc<dyn TaskListRepository> {
 }
 
 impl AppState {
+	#[must_use]
 	pub fn new(
 		tasks: impl TaskRepository + 'static,
 		lists: impl TaskListRepository + 'static,

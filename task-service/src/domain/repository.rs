@@ -7,6 +7,8 @@ use crate::domain::{Task, TaskList};
 pub enum DomainError {
 	#[error("not found")]
 	NotFound,
+	#[error("already exists")]
+	AlreadyExists,
 	#[error("db error: {0}")]
 	Database(#[from] sqlx::Error),
 }

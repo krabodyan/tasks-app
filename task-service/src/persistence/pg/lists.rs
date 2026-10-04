@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use kernel::{ListId, UserId};
 use sqlx::PgPool;
 
-use crate::domain::{Result, TaskList, TaskListRepository};
+use crate::domain::{DomainError, Result, TaskList, TaskListRepository};
 
 #[derive(Clone)]
 pub struct PgTaskListRepository {
@@ -22,16 +22,24 @@ impl TaskListRepository for PgTaskListRepository {
 		sqlx::query(
 			"
 			INSERT INTO task_lists
-			(id, owner, name)
+			(id, name, owner_id)
 			VALUES
 			($1, $2, $3)
 			",
 		)
 		.bind(list.id())
-		.bind(list.owner())
 		.bind(list.name())
+		.bind(list.owner_id())
 		.execute(&self.pool)
-		.await?;
+		.await
+		.map_err(|err| {
+			match err {
+				sqlx::Error::Database(e) if e.is_unique_violation() => {
+					DomainError::AlreadyExists
+				}
+				other => DomainError::from(other),
+			}
+		})?;
 
 		Ok(())
 	}

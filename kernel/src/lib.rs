@@ -56,3 +56,12 @@ impl_id!(ListId);
 pub struct UserId(Uuid);
 
 impl_id!(UserId);
+
+#[derive(
+	Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, sqlx::Type,
+)]
+#[serde(transparent)]
+#[sqlx(transparent)]
+pub struct InviteId(Uuid);
+
+impl_id!(InviteId);

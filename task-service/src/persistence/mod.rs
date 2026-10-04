@@ -1,1 +1,3 @@
-pub mod pg;
+mod pg;
+
+pub use pg::{PgTaskListRepository, PgTaskRepository};

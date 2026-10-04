@@ -29,16 +29,16 @@ impl From<&TaskList> for ListCreateResponse {
 #[derive(Debug, Serialize)]
 pub struct TaskListResponse {
 	id: ListId,
-	owner: UserId,
 	name: String,
+	owner_id: UserId,
 }
 
 impl From<&TaskList> for TaskListResponse {
 	fn from(l: &TaskList) -> Self {
 		Self {
 			id: l.id(),
-			owner: l.owner(),
-			name: l.name().to_owned(),
+			name: l.name().into(),
+			owner_id: l.owner_id(),
 		}
 	}
 }

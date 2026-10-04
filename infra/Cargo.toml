@@ -17,7 +17,19 @@ tokio.workspace = true
 lapin.workspace = true
 futures-lite.workspace = true
 
+kernel = { path = "../kernel" }
+
 [dependencies.tracing-subscriber]
 version = "0.3.23"
 default-features = false
 features = ["tracing-log", "env-filter", "chrono", "json", "ansi", "fmt"]
+
+[dependencies.jsonwebtoken]
+version = "11.1.0"
+default-features = false
+features = ["rust_crypto"]
+
+[dependencies.reqwest]
+version = "0.13.5"
+default-features = false
+features = ["json", "http2", "rustls"]

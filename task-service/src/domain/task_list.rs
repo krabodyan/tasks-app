@@ -3,20 +3,20 @@ use kernel::{ListId, UserId};
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct TaskList {
 	id: ListId,
-	owner: UserId,
 	name: String,
+	owner_id: UserId,
 }
 
 impl TaskList {
 	#[must_use]
-	pub fn new<T>(owner: UserId, name: T) -> Self
+	pub fn new<T>(owner_id: UserId, name: T) -> Self
 	where
 		T: Into<String>,
 	{
 		Self {
 			id: ListId::new(),
-			owner,
 			name: name.into(),
+			owner_id,
 		}
 	}
 
@@ -26,12 +26,12 @@ impl TaskList {
 	}
 
 	#[must_use]
-	pub fn owner(&self) -> UserId {
-		self.owner
+	pub fn name(&self) -> &str {
+		&self.name
 	}
 
 	#[must_use]
-	pub fn name(&self) -> &str {
-		&self.name
+	pub fn owner_id(&self) -> UserId {
+		self.owner_id
 	}
 }

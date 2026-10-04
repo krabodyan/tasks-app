@@ -22,7 +22,7 @@ impl TaskRepository for PgTaskRepository {
 		sqlx::query(
 			"
 			INSERT INTO tasks
-			(id, list_id, title, description, status, due_date, assignee, assignment_state)
+			(id, list_id, title, description, status, due_date, assignee_id, assignment_state)
 			VALUES
 			($1, $2, $3, $4, $5, $6, $7, $8)
 			"
@@ -33,13 +33,16 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.description())
 		.bind(task.status())
 		.bind(task.due_date())
-		.bind(task.assignee())
+		.bind(task.assignee_id())
 		.bind(task.assignment_state())
 		.execute(&self.pool)
 		.await
 		.map_err(|err| match err {
 			sqlx::Error::Database(e) if e.is_foreign_key_violation() => {
 				DomainError::NotFound
+			}
+			sqlx::Error::Database(e) if e.is_unique_violation() => {
+				DomainError::AlreadyExists
 			}
 			other => other.into()
 		})?;
@@ -55,9 +58,8 @@ impl TaskRepository for PgTaskRepository {
 			description = $3,
 			status = $4,
 			due_date = $5,
-		 	assignee = $6,
-		 	assignment_state = $7,
-		 	reviewed_by = $8
+			assignee_id = $6,
+			assignment_state = $7
 		 	WHERE id = $1
 		 	",
 		)
@@ -66,7 +68,7 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.description())
 		.bind(task.status())
 		.bind(task.due_date())
-		.bind(task.assignee())
+		.bind(task.assignee_id())
 		.bind(task.assignment_state())
 		.execute(&self.pool)
 		.await?;

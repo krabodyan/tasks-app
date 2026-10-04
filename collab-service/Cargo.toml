@@ -4,3 +4,22 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+uuid.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+
+serde.workspace = true
+serde_with.workspace = true
+figment.workspace = true
+
+tokio.workspace = true
+
+axum.workspace = true
+sqlx.workspace = true
+
+infra = { path = "../infra" }
+kernel = { path = "../kernel" }
+contracts = { path = "../contracts" }

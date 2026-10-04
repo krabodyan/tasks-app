@@ -35,7 +35,7 @@ pub struct Task {
 	status: TaskStatus,
 	due_date: Option<DateTime<Utc>>,
 
-	assignee: Option<UserId>,
+	assignee_id: Option<UserId>,
 	assignment_state: AssignmentState,
 }
 
@@ -54,7 +54,7 @@ impl Task {
 			description,
 			status: TaskStatus::Todo,
 			due_date,
-			assignee: None,
+			assignee_id: None,
 			assignment_state: AssignmentState::None,
 		}
 	}
@@ -90,8 +90,8 @@ impl Task {
 	}
 
 	#[must_use]
-	pub fn assignee(&self) -> Option<UserId> {
-		self.assignee
+	pub fn assignee_id(&self) -> Option<UserId> {
+		self.assignee_id
 	}
 
 	#[must_use]

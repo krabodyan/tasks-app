@@ -18,10 +18,7 @@ figment.workspace = true
 tokio.workspace = true
 
 axum.workspace = true
-tower-http.workspace = true
-
 sqlx.workspace = true
 
 infra = { path = "../infra" }
 kernel = { path = "../kernel" }
-contracts = { path = "../contracts" }

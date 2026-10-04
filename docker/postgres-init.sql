@@ -1,0 +1,3 @@
+CREATE DATABASE tasks;
+CREATE DATABASE collab;
+CREATE DATABASE notifications;

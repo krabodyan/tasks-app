@@ -50,7 +50,7 @@ pub struct TaskResponse {
 	pub description: Option<String>,
 	pub status: TaskStatus,
 	pub due_date: Option<DateTime<Utc>>,
-	pub assignee: Option<UserId>,
+	pub assignee_id: Option<UserId>,
 	pub assignment_state: AssignmentState,
 }
 
@@ -63,7 +63,7 @@ impl From<&Task> for TaskResponse {
 			description: t.description().map(str::to_owned),
 			status: t.status(),
 			due_date: t.due_date(),
-			assignee: t.assignee(),
+			assignee_id: t.assignee_id(),
 			assignment_state: t.assignment_state(),
 		}
 	}
