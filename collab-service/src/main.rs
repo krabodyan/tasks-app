@@ -30,7 +30,7 @@ async fn main() -> Result<()> {
 
 	let router = {
 		let state = api::AppState::new(
-			JwtVerifier::new("http://auth.taskflow.local/realms/taskflow").await?,
+			JwtVerifier::new().await?,
 			PgCollabRepository::new(pg.clone()),
 		);
 		api::router(state)

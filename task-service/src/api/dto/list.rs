@@ -5,14 +5,7 @@ use crate::domain::TaskList;
 
 #[derive(Debug, Deserialize)]
 pub struct ListCreateRequest {
-	pub owner: UserId,
 	pub name: String,
-}
-
-impl From<ListCreateRequest> for TaskList {
-	fn from(ListCreateRequest { owner, name }: ListCreateRequest) -> Self {
-		Self::new(owner, name)
-	}
 }
 
 #[derive(Debug, Serialize)]
@@ -28,7 +21,6 @@ impl From<&TaskList> for ListCreateResponse {
 
 #[derive(Debug, Serialize)]
 pub struct TaskListResponse {
-	id: ListId,
 	name: String,
 	owner_id: UserId,
 }
@@ -36,7 +28,6 @@ pub struct TaskListResponse {
 impl From<&TaskList> for TaskListResponse {
 	fn from(l: &TaskList) -> Self {
 		Self {
-			id: l.id(),
 			name: l.name().into(),
 			owner_id: l.owner_id(),
 		}

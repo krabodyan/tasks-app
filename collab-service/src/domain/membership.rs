@@ -32,6 +32,16 @@ impl Membership {
 	}
 
 	#[must_use]
+	pub fn owner(list_id: ListId, user_id: UserId) -> Self {
+		Self {
+			list_id,
+			user_id,
+			role: MemberRole::Owner,
+			joined_at: Utc::now(),
+		}
+	}
+
+	#[must_use]
 	pub fn list_id(&self) -> ListId {
 		self.list_id
 	}

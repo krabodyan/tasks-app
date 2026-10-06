@@ -1,32 +1,35 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use infra::auth::Auth;
 use kernel::ListId;
 
-use super::ListRepo;
-use super::dto::list::{ListCreateRequest, TaskListResponse};
-use crate::api::dto::list::ListCreateResponse;
-use crate::api::error::{ApiError, Result};
+use super::AppState;
+use super::dto::list::{
+	ListCreateRequest, ListCreateResponse, TaskListResponse,
+};
+use super::error::Result;
 use crate::domain::TaskList;
 
 pub async fn create_list(
-	State(repo): ListRepo,
-	Json(list): Json<ListCreateRequest>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Json(req): Json<ListCreateRequest>,
 ) -> Result<(StatusCode, Json<ListCreateResponse>)> {
-	let list: TaskList = list.into();
+	let list = TaskList::new(user_id, req.name);
 
-	repo.insert(&list).await?;
+	state.collab.register_list(user_id, list.id()).await?;
+
+	state.lists.insert(&list).await?;
 
 	Ok((StatusCode::CREATED, Json(ListCreateResponse::from(&list))))
 }
 
 pub async fn get_list(
-	State(repo): ListRepo,
-	Path(id): Path<ListId>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Path(list_id): Path<ListId>,
 ) -> Result<Json<TaskListResponse>> {
-	if let Some(list) = repo.find_by_id(id).await? {
-		Ok(Json(TaskListResponse::from(&list)))
-	} else {
-		Err(ApiError::NotFound)
-	}
+	let list = state.ensure_access(list_id, user_id).await?;
+	Ok(Json(TaskListResponse::from(&list)))
 }

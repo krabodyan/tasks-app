@@ -19,6 +19,7 @@ tokio.workspace = true
 
 axum.workspace = true
 sqlx.workspace = true
+reqwest.workspace = true
 
 infra = { path = "../infra" }
 kernel = { path = "../kernel" }

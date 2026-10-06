@@ -1,7 +1,7 @@
 CREATE TABLE task_lists (
-    id       UUID PRIMARY KEY,
-    name     TEXT NOT NULL
-    owner_id UUID NOT NULL,
+    id         UUID PRIMARY KEY,
+    name       TEXT NOT NULL,
+    owner_id   UUID NOT NULL
 );
 
 CREATE TABLE tasks (
@@ -14,10 +14,10 @@ CREATE TABLE tasks (
     status           TEXT NOT NULL,
     due_date         TIMESTAMPTZ,
 
-    assignee_id       UUID,
+    assignee_id      UUID,
     assignment_state TEXT NOT NULL,
 
-    CHECK ((assignee IS NULL) = (assignment_state = 'none')),
+    CHECK ((assignee_id IS NULL) = (assignment_state = 'none')),
     CHECK (assignment_state IN ('none', 'pending', 'confirmed')),
     CHECK (status IN ('todo', 'in_progress', 'done'))
 );

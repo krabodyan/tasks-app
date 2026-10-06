@@ -63,7 +63,7 @@ services:
 
     # dev only
     ports:
-      - 8080:8080
+      - 5000:8080
 
     labels:
       - "traefik.enable=true"

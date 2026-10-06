@@ -11,6 +11,8 @@ pub enum DomainError {
 	AlreadyExists,
 	#[error("db error: {0}")]
 	Database(#[from] sqlx::Error),
+	#[error("http client error: {0}")]
+	Upstream(#[from] reqwest::Error),
 }
 
 pub type Result<T> = std::result::Result<T, DomainError>;

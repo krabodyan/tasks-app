@@ -3518,6 +3518,7 @@ dependencies = [
  "figment",
  "infra",
  "kernel",
+ "reqwest",
  "serde",
  "serde_with",
  "sqlx",

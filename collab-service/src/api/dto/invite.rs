@@ -7,6 +7,7 @@ use crate::domain::{Invite, InviteStatus};
 #[derive(Debug, Deserialize)]
 pub struct InviteCreateRequest {
 	pub list_id: ListId,
+	pub user_id: UserId,
 }
 
 #[derive(Debug, Serialize)]

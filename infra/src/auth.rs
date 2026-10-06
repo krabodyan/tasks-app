@@ -8,21 +8,21 @@ use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use kernel::UserId;
 use serde::Deserialize;
 
+const ISSUER: &str = "http://auth.taskflow.local/realms/taskflow";
+
 pub struct JwtVerifier {
 	jwks: JwkSet,
 	validation: Validation,
 }
 
 impl JwtVerifier {
-	pub async fn new(issuer: &str) -> anyhow::Result<Self> {
-		let url = format!("{issuer}/protocol/openid-connect/certs");
+	pub async fn new() -> anyhow::Result<Self> {
+		let url = format!("{ISSUER}/protocol/openid-connect/certs");
 		let jwks = reqwest::get(url).await?.json::<JwkSet>().await?;
-
-		tracing::info!("{jwks:#?}");
 
 		let mut validation = Validation::new(Algorithm::RS256);
 
-		validation.set_issuer(&[issuer]);
+		validation.set_issuer(&[ISSUER]);
 		validation.validate_aud = false;
 
 		Ok(Self { jwks, validation })
@@ -34,9 +34,9 @@ struct Claims {
 	sub: UserId,
 }
 
-pub struct AuthUser(pub UserId);
+pub struct Auth(pub UserId);
 
-impl<S> FromRequestParts<S> for AuthUser
+impl<S> FromRequestParts<S> for Auth
 where
 	Arc<JwtVerifier>: FromRef<S>,
 	S: Send + Sync,
@@ -84,6 +84,6 @@ where
 				StatusCode::UNAUTHORIZED
 			})?;
 
-		Ok(AuthUser(data.claims.sub))
+		Ok(Auth(data.claims.sub))
 	}
 }

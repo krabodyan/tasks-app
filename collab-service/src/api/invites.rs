@@ -1,20 +1,27 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use infra::auth::AuthUser;
-use kernel::{InviteId, ListId};
+use infra::auth::Auth;
+use kernel::InviteId;
 
-use super::dto::invite::{InviteCreateRequest, InviteCreateResponse};
+use super::dto::invite::{
+	InviteCreateRequest, InviteCreateResponse, InviteResponse,
+};
+use super::dto::membership::MembershipResponse;
 use super::{CollabRepo, Result};
-use crate::api::dto::invite::InviteResponse;
+use crate::api::error::ApiError;
 use crate::domain::Invite;
 
 pub async fn create_invite(
-	AuthUser(user_id): AuthUser,
+	Auth(user_id): Auth,
 	State(collab): CollabRepo,
 	Json(req): Json<InviteCreateRequest>,
 ) -> Result<(StatusCode, Json<InviteCreateResponse>)> {
-	let invite = Invite::new(req.list_id, user_id);
+	if !collab.is_owner(req.list_id, user_id).await? {
+		return Err(ApiError::Forbidden);
+	}
+
+	let invite = Invite::new(req.list_id, req.user_id);
 
 	collab.create_invite(&invite).await?;
 
@@ -25,25 +32,24 @@ pub async fn create_invite(
 }
 
 pub async fn accept_invite(
-	AuthUser(user_id): AuthUser,
+	Auth(user_id): Auth,
 	State(collab): CollabRepo,
 	Path(invite_id): Path<InviteId>,
-) -> Result<StatusCode> {
-	collab.accept_invite(invite_id, user_id).await?;
-	Ok(StatusCode::OK)
+) -> Result<Json<MembershipResponse>> {
+	Ok(Json(collab.accept_invite(invite_id, user_id).await?.into()))
 }
 
 pub async fn decline_invite(
-	AuthUser(user_id): AuthUser,
+	Auth(user_id): Auth,
 	State(collab): CollabRepo,
 	Path(invite_id): Path<InviteId>,
 ) -> Result<StatusCode> {
 	collab.decline_invite(invite_id, user_id).await?;
-	Ok(StatusCode::OK)
+	Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn pending_invites(
-	AuthUser(user_id): AuthUser,
+	Auth(user_id): Auth,
 	State(collab): CollabRepo,
 ) -> Result<Json<Vec<InviteResponse>>> {
 	Ok(Json(

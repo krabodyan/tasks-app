@@ -46,14 +46,14 @@ impl CollabRepository for PgCollabRepository {
 		Ok(())
 	}
 
-	async fn accept_invite(&self, id: InviteId, user_id: UserId) -> Result<()> {
+	async fn accept_invite(&self, id: InviteId, user_id: UserId) -> Result<Membership> {
 		let mut tx = self.pool.begin().await?;
 
 		let invite: Invite = sqlx::query_as(
 			"
 			UPDATE invites
 			SET status = 'accepted'
-			WHERE id = $1 and user_id = $2
+			WHERE id = $1 and user_id = $2 AND status = 'pending'
 			RETURNING *
 			",
 		)
@@ -81,7 +81,7 @@ impl CollabRepository for PgCollabRepository {
 
 		tx.commit().await?;
 
-		Ok(())
+		Ok(membership)
 	}
 
 	async fn decline_invite(
@@ -125,7 +125,8 @@ impl CollabRepository for PgCollabRepository {
 		sqlx::query_as(
 			"
 			SELECT * FROM invites
-			WHERE user_id = $1
+			WHERE user_id = $1 AND status = 'pending'
+			ORDER BY created_at DESC
 			",
 		)
 		.bind(user_id)
@@ -161,7 +162,22 @@ impl CollabRepository for PgCollabRepository {
 		sqlx::query(
 			"
 			SELECT 1 FROM memberships
-			WHERE list_id = $1 AND user_id = $2
+			WHERE list_id = $1 AND user_id = $2 AND role = 'member'
+			",
+		)
+		.bind(list_id)
+		.bind(user_id)
+		.fetch_optional(&self.pool)
+		.await
+		.map_err(Into::into)
+		.map(|row| row.is_some())
+	}
+
+	async fn is_owner(&self, list_id: ListId, user_id: UserId) -> Result<bool> {
+		sqlx::query(
+			"
+			SELECT 1 FROM memberships
+			WHERE list_id = $1 AND user_id = $2 AND role = 'owner'
 			",
 		)
 		.bind(list_id)

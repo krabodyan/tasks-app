@@ -2,7 +2,6 @@ use async_trait::async_trait;
 use kernel::{InviteId, ListId, UserId};
 
 use super::{Invite, Membership};
-use crate::domain::InviteStatus;
 
 pub type Result<T> = std::result::Result<T, DomainError>;
 
@@ -19,7 +18,11 @@ pub enum DomainError {
 #[async_trait]
 pub trait CollabRepository: Send + Sync {
 	async fn create_invite(&self, invite: &Invite) -> Result<()>;
-	async fn accept_invite(&self, id: InviteId, user_id: UserId) -> Result<()>;
+	async fn accept_invite(
+		&self,
+		id: InviteId,
+		user_id: UserId,
+	) -> Result<Membership>;
 	async fn decline_invite(&self, id: InviteId, user_id: UserId)
 	-> Result<()>;
 	async fn find_invite(&self, id: InviteId) -> Result<Option<Invite>>;
@@ -28,5 +31,7 @@ pub trait CollabRepository: Send + Sync {
 	async fn add_member(&self, membership: &Membership) -> Result<()>;
 	async fn is_member(&self, list_id: ListId, user_id: UserId)
 	-> Result<bool>;
+	async fn is_owner(&self, list_id: ListId, user_id: UserId) -> Result<bool>;
+
 	async fn members(&self, list_id: ListId) -> Result<Vec<Membership>>;
 }

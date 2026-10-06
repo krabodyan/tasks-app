@@ -11,7 +11,7 @@ pub fn init() {
 		.with_line_number(true);
 
 	let level = EnvFilter::builder()
-		.parse("debug,sqlx=warn,lapin=warn")
+		.parse("debug,sqlx=warn,lapin=warn,hyper_util=warn")
 		.expect("bad directive");
 
 	registry().with(level).with(layer_fmt).init();

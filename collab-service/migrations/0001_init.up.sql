@@ -14,5 +14,9 @@ CREATE TABLE invites (
     status           TEXT NOT NULL,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
 
-    CHECK (status IN ('penging', 'accepted', 'declined'))
+    CHECK (status IN ('pending', 'accepted', 'declined'))
 );
+
+CREATE UNIQUE INDEX invites_one_pending_idx
+    ON invites (list_id, user_id)
+    WHERE status = 'pending';

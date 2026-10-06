@@ -8,6 +8,7 @@ pub type Result<T> = std::result::Result<T, ApiError>;
 pub enum ApiError {
 	NotFound,
 	Conflict,
+	Forbidden,
 	Internal(DomainError),
 }
 
@@ -26,6 +27,7 @@ impl IntoResponse for ApiError {
 		let code = match self {
 			Self::NotFound => StatusCode::NOT_FOUND,
 			Self::Conflict => StatusCode::CONFLICT,
+			Self::Forbidden => StatusCode::FORBIDDEN,
 			Self::Internal(err) => {
 				tracing::error!(error = %err, "internal error");
 				StatusCode::INTERNAL_SERVER_ERROR

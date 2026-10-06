@@ -10,10 +10,11 @@ use crate::domain::CollabRepository;
 
 mod dto;
 mod error;
+mod internal;
 mod invites;
 mod memberships;
 
-pub use error::{ApiError, Result};
+pub use error::Result;
 
 pub type CollabRepo = State<Arc<dyn CollabRepository>>;
 
@@ -52,6 +53,12 @@ pub async fn health() -> impl IntoResponse {
 	"ok"
 }
 
+fn internal_router() -> Router<AppState> {
+	Router::new()
+		.route("/lists", post(internal::register_list))
+		.route("/members/{list_id}/{user_id}", get(internal::check_member))
+}
+
 pub fn router(state: AppState) -> Router {
 	Router::new()
 		.route("/health", get(health))
@@ -59,6 +66,7 @@ pub fn router(state: AppState) -> Router {
 		.route("/invites", get(invites::pending_invites))
 		.route("/invites/{id}/accept", post(invites::accept_invite))
 		.route("/invites/{id}/decline", post(invites::decline_invite))
-		.route("/members/", get(memberships::get_members))
+		.route("/members", get(memberships::get_members))
+		.nest("/internal", internal_router())
 		.with_state(state)
 }

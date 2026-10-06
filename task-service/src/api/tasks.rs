@@ -1,34 +1,41 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use infra::auth::Auth;
 use kernel::{ListId, TaskId};
 
-use super::TaskRepo;
 use super::dto::task::{
 	TaskCreateRequest, TaskCreateResponse, TaskResponse, TaskUpdateRequest,
 };
+use crate::api::AppState;
 use crate::api::error::{ApiError, Result};
 use crate::domain::Task;
 
 pub async fn create_task(
-	State(repo): TaskRepo,
-	Json(task): Json<TaskCreateRequest>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Json(req): Json<TaskCreateRequest>,
 ) -> Result<(StatusCode, Json<TaskCreateResponse>)> {
-	let task: Task = task.into();
+	let task: Task = req.into();
 
-	repo.insert(&task).await?;
+	state.ensure_access(task.list_id(), user_id).await?;
+
+	state.tasks.insert(&task).await?;
 
 	Ok((StatusCode::CREATED, Json(TaskCreateResponse::from(&task))))
 }
 
 pub async fn update_task(
-	State(repo): TaskRepo,
-	Path(id): Path<TaskId>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Path(task_id): Path<TaskId>,
 	Json(req): Json<TaskUpdateRequest>,
 ) -> Result<StatusCode> {
-	let Some(mut task) = repo.find_by_id(id).await? else {
+	let Some(mut task) = state.tasks.find_by_id(task_id).await? else {
 		return Err(ApiError::NotFound);
 	};
+
+	state.ensure_access(task.list_id(), user_id).await?;
 
 	if let Some(title) = req.title {
 		task.set_title(title);
@@ -42,28 +49,37 @@ pub async fn update_task(
 		task.set_due_date(due_date);
 	}
 
-	repo.update(&task).await?;
+	state.tasks.update(&task).await?;
 
 	Ok(StatusCode::OK)
 }
 
 pub async fn get_task(
-	State(repo): TaskRepo,
-	Path(id): Path<TaskId>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Path(task_id): Path<TaskId>,
 ) -> Result<Json<TaskResponse>> {
-	if let Some(task) = repo.find_by_id(id).await? {
-		Ok(Json(TaskResponse::from(&task)))
-	} else {
-		Err(ApiError::NotFound)
-	}
+	let task = state
+		.tasks
+		.find_by_id(task_id)
+		.await?
+		.ok_or(ApiError::NotFound)?;
+
+	state.ensure_access(task.list_id(), user_id).await?;
+
+	Ok(Json(TaskResponse::from(&task)))
 }
 
 pub async fn find_by_list(
-	State(repo): TaskRepo,
-	Path(id): Path<ListId>,
+	Auth(user_id): Auth,
+	State(state): State<AppState>,
+	Path(list_id): Path<ListId>,
 ) -> Result<Json<Vec<TaskResponse>>> {
+	state.ensure_access(list_id, user_id).await?;
 	Ok(Json(
-		repo.find_by_list(id)
+		state
+			.tasks
+			.find_by_list(list_id)
 			.await?
 			.iter()
 			.map(TaskResponse::from)
