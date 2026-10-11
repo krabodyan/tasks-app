@@ -3,14 +3,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PgConfig {
-	addr: String,
-}
-
-impl PgConfig {
-	#[must_use]
-	pub fn addr(&self) -> &str {
-		self.addr.as_str()
-	}
+	pub url: String,
 }
 
 impl figment::Provider for PgConfig {

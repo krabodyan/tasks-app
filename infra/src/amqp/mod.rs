@@ -19,8 +19,10 @@ pub use consumer::run_consumer;
 pub use producer::run_producer;
 
 pub async fn connect(config: &AmqpConfig) -> lapin::Result<Connection> {
-	let props = ConnectionProperties::default().enable_auto_recover();
-	Connection::connect(config.addr(), props).await
+	let props = ConnectionProperties::default()
+		.enable_auto_recover()
+		.configure_backoff(|builder| builder.with_max_times(3));
+	Connection::connect(&config.url, props).await
 }
 
 pub async fn publisher_channel(conn: &Connection) -> lapin::Result<Channel> {

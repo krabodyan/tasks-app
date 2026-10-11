@@ -1,8 +1,25 @@
 pg := "postgres://taskflow:taskflow@127.0.0.1:5432"
 
 _run service db port:
-    TASKFLOW_PG_ADDR={{ pg }}/{{ db }} TASKFLOW_HTTP_PORT={{ port }} cargo run -p {{ service }}
+    TASKFLOW_AUTH__ISSUER="http://auth.taskflow.local/realms/taskflow" \
+    TASKFLOW_AUTH__JWKS="http://auth.taskflow.local/realms/taskflow/protocol/openid-connect/certs"
+    TASKFLOW_COLLAB__URL="127.0.0.1:5002" \
+    TASKFLOW_PG__URL={{ pg }}/{{ db }} \
+    TASKFLOW_HTTP__PORT={{ port }} \
+    cargo run -p {{ service }}
 
 run-task: (_run "task-service" "tasks" "5001")
 run-collab: (_run "collab-service" "collab" "5002")
 run-notify: (_run "notification-service" "notifications" "5003")
+
+dev:
+    docker compose up -d
+
+up:
+    docker compose --profile build up -d
+
+up-build:
+    docker compose --profile build up -d --build
+
+down:
+    docker compose --profile build down

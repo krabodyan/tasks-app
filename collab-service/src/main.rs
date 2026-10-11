@@ -13,15 +13,18 @@ mod persistence;
 async fn main() -> Result<()> {
 	infra::tracing::init();
 
-	let ServiceConfig { http, amqp, pg } = ServiceConfig::extract()?;
+	let ServiceConfig {
+		http,
+		auth,
+		amqp,
+		pg,
+	} = ServiceConfig::extract()?;
 
 	let amqp = infra::amqp::connect(&amqp)
 		.await
 		.context("amqp connection failed")?;
 
-	let pg = infra::pg::connect(&pg)
-		.await
-		.context("pg connection failed")?;
+	let pg = infra::pg::connect(&pg).context("pg connection failed")?;
 
 	sqlx::migrate!("./migrations/")
 		.run(&pg)
@@ -30,7 +33,7 @@ async fn main() -> Result<()> {
 
 	let router = {
 		let state = api::AppState::new(
-			JwtVerifier::new().await?,
+			JwtVerifier::new(&auth).await?,
 			PgCollabRepository::new(pg.clone()),
 		);
 		api::router(state)

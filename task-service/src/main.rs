@@ -17,15 +17,19 @@ mod persistence;
 async fn main() -> Result<()> {
 	infra::tracing::init();
 
-	let ServiceConfig { http, amqp, pg } = ServiceConfig::extract()?;
+	let ServiceConfig {
+		http,
+		auth,
+		amqp,
+		pg,
+		collab,
+	} = ServiceConfig::extract()?;
 
 	let amqp = infra::amqp::connect(&amqp)
 		.await
 		.context("amqp connection failed")?;
 
-	let pg = infra::pg::connect(&pg)
-		.await
-		.context("pg connection failed")?;
+	let pg = infra::pg::connect(&pg).context("pg connection failed")?;
 
 	sqlx::migrate!("./migrations/")
 		.run(&pg)
@@ -37,10 +41,10 @@ async fn main() -> Result<()> {
 		infra::amqp::declare_topology(&publish_ch).await?;
 
 		let state = api::AppState::new(
-			JwtVerifier::new().await?,
+			JwtVerifier::new(&auth).await?,
 			PgTaskRepository::new(pg.clone()),
 			PgTaskListRepository::new(pg.clone()),
-			HttpCollabClient::new("http://127.0.0.1:5002".into()),
+			HttpCollabClient::new(collab),
 			AmqpTaskEventPublisher::new(publish_ch),
 		);
 

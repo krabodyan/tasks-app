@@ -8,7 +8,7 @@ use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use kernel::UserId;
 use serde::Deserialize;
 
-const ISSUER: &str = "http://auth.taskflow.local/realms/taskflow";
+use crate::config::AuthConfig;
 
 pub struct JwtVerifier {
 	jwks: JwkSet,
@@ -16,13 +16,15 @@ pub struct JwtVerifier {
 }
 
 impl JwtVerifier {
-	pub async fn new() -> anyhow::Result<Self> {
-		let url = format!("{ISSUER}/protocol/openid-connect/certs");
-		let jwks = reqwest::get(url).await?.json::<JwkSet>().await?;
+	pub async fn new(config: &AuthConfig) -> anyhow::Result<Self> {
+		let jwks = reqwest::get(&config.jwks)
+			.await?
+			.json::<JwkSet>()
+			.await?;
 
 		let mut validation = Validation::new(Algorithm::RS256);
 
-		validation.set_issuer(&[ISSUER]);
+		validation.set_issuer(&[&config.issuer]);
 		validation.validate_aud = false;
 
 		Ok(Self { jwks, validation })

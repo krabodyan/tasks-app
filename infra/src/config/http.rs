@@ -11,7 +11,7 @@ pub struct HttpConfig {
 
 impl HttpConfig {
 	#[must_use]
-	pub fn addr(self) -> SocketAddrV4 {
+	pub fn addr(&self) -> SocketAddrV4 {
 		SocketAddrV4::new(self.host, self.port)
 	}
 }
@@ -20,7 +20,7 @@ impl Default for HttpConfig {
 	fn default() -> Self {
 		Self {
 			host: Ipv4Addr::UNSPECIFIED,
-			port: 5001,
+			port: 8080,
 		}
 	}
 }

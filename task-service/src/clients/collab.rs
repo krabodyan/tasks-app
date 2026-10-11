@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
+use infra::config::UpstreamConfig;
 use kernel::{ListId, UserId};
 use reqwest::StatusCode;
 
@@ -8,18 +9,20 @@ use crate::clients::dto::collab::RegisterListRequest;
 use crate::domain::{MembershipChecker, Result};
 
 pub struct HttpCollabClient {
-	client: reqwest::Client,
 	base_url: String,
+	client: reqwest::Client,
 }
 
 impl HttpCollabClient {
-	pub fn new(base_url: String) -> Self {
-		let client = reqwest::Client::builder()
-			.timeout(Duration::from_secs(5))
-			.pool_max_idle_per_host(0)
-			.build()
-			.expect("reqwest client");
-		Self { client, base_url }
+	pub fn new(config: UpstreamConfig) -> Self {
+		Self {
+			base_url: config.url,
+			client: reqwest::Client::builder()
+				.timeout(Duration::from_secs(5))
+				.pool_max_idle_per_host(0)
+				.build()
+				.expect("reqwest client"),
+		}
 	}
 }
 

@@ -11,7 +11,7 @@ mod config;
 async fn main() -> Result<()> {
 	infra::tracing::init();
 
-	let ServiceConfig { amqp } = ServiceConfig::extract()?;
+	let ServiceConfig { amqp, pg: _ } = ServiceConfig::extract()?;
 
 	let amqp = infra::amqp::connect(&amqp)
 		.await
@@ -33,6 +33,8 @@ async fn main() -> Result<()> {
 			}
 		}
 	});
+
+	tracing::info!("up");
 
 	tokio::select! {
 		() = exit_signal() => {

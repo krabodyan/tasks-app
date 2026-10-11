@@ -17,8 +17,8 @@ PASS_A="${PASS_A:-alice}"
 USER_B="${USER_B:-bob}"
 PASS_B="${PASS_B:-bob}"
 
-TASK_URL="${TASK_URL:-http://127.0.0.1:5001}"
-COLLAB_URL="${COLLAB_URL:-http://127.0.0.1:5002}"
+TASK_URL="${TASK_URL:-http://taskflow.local}/api/tasks"
+COLLAB_URL="${COLLAB_URL:-http://taskflow.local}/api/collab"
 
 PASS=0
 FAIL=0

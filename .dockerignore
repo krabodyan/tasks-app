@@ -1,0 +1,10 @@
+/docker/
+/docs/
+/target/
+/.git/
+
+/.env
+/.gitignore
+/.dockerignore
+/justfile
+/docker-compose.yml
