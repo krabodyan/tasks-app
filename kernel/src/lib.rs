@@ -16,6 +16,12 @@ macro_rules! impl_id {
 			}
 		}
 
+		impl From<$ty> for Uuid {
+			fn from(value: $ty) -> Self {
+				value.0
+			}
+		}
+
 		impl From<Uuid> for $ty {
 			fn from(value: Uuid) -> Self {
 				Self(value)

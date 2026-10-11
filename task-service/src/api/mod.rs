@@ -14,7 +14,8 @@ mod tasks;
 
 use crate::api::error::{ApiError, Result};
 use crate::domain::{
-	MembershipChecker, TaskList, TaskListRepository, TaskRepository,
+	MembershipChecker, TaskEventPublisher, TaskList, TaskListRepository,
+	TaskRepository,
 };
 
 #[derive(Clone)]
@@ -23,6 +24,7 @@ pub struct AppState {
 	tasks: Arc<dyn TaskRepository>,
 	lists: Arc<dyn TaskListRepository>,
 	collab: Arc<dyn MembershipChecker>,
+	events: Arc<dyn TaskEventPublisher>,
 }
 
 impl AppState {
@@ -60,12 +62,14 @@ impl AppState {
 		tasks: impl TaskRepository + 'static,
 		lists: impl TaskListRepository + 'static,
 		collab: impl MembershipChecker + 'static,
+		events: impl TaskEventPublisher + 'static,
 	) -> Self {
 		Self {
 			auth: Arc::new(auth),
 			tasks: Arc::new(tasks),
 			lists: Arc::new(lists),
 			collab: Arc::new(collab),
+			events: Arc::new(events),
 		}
 	}
 }

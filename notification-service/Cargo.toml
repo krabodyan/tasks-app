@@ -4,3 +4,18 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+uuid.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+
+serde.workspace = true
+figment.workspace = true
+
+tokio.workspace = true
+tokio-util.workspace = true
+
+infra = { path = "../infra" }
+kernel = { path = "../kernel" }
+contracts = { path = "../contracts" }

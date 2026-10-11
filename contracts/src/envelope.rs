@@ -33,16 +33,6 @@ impl<T> Envelope<T> {
 
 impl<T> Envelope<T>
 where
-	T: Serialize,
-{
-	#[must_use]
-	pub fn serialize(&self) -> Vec<u8> {
-		serde_json::to_vec(self).expect("serialize failed")
-	}
-}
-
-impl<T> Envelope<T>
-where
 	T: DeserializeOwned,
 {
 	pub fn deserialize(data: &[u8]) -> serde_json::Result<Self> {

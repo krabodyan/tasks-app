@@ -1,6 +1,7 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use contracts::events::TaskEventV1;
 use infra::auth::Auth;
 use kernel::{ListId, TaskId};
 
@@ -21,6 +22,9 @@ pub async fn create_task(
 	state.ensure_access(task.list_id(), user_id).await?;
 
 	state.tasks.insert(&task).await?;
+
+	let event = TaskEventV1::Created { task_id: task.id() };
+	state.events.publish(event).await?;
 
 	Ok((StatusCode::CREATED, Json(TaskCreateResponse::from(&task))))
 }
@@ -50,6 +54,9 @@ pub async fn update_task(
 	}
 
 	state.tasks.update(&task).await?;
+
+	let event = TaskEventV1::Updated { task_id: task.id() };
+	state.events.publish(event).await?;
 
 	Ok(StatusCode::OK)
 }

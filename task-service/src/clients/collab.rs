@@ -16,6 +16,7 @@ impl HttpCollabClient {
 	pub fn new(base_url: String) -> Self {
 		let client = reqwest::Client::builder()
 			.timeout(Duration::from_secs(5))
+			.pool_max_idle_per_host(0)
 			.build()
 			.expect("reqwest client");
 		Self { client, base_url }
@@ -29,7 +30,8 @@ impl MembershipChecker for HttpCollabClient {
 		user_id: UserId,
 		list_id: ListId,
 	) -> Result<bool> {
-		let url = format!("{}/internal/members/{list_id}/{user_id}", self.base_url);
+		let url =
+			format!("{}/internal/members/{list_id}/{user_id}", self.base_url);
 
 		let resp = self.client.get(url).send().await?;
 

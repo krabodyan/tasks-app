@@ -18,8 +18,12 @@ impl From<DomainError> for ApiError {
 		match err {
 			DomainError::NotFound => Self::NotFound,
 			DomainError::AlreadyExists => Self::Conflict,
+
 			other @ DomainError::Upstream(_) => Self::Upstream(other),
-			other @ DomainError::Database(_) => Self::Internal(other),
+
+			other @ (DomainError::Database(_) | DomainError::Publish(_)) => {
+				Self::Internal(other)
+			}
 		}
 	}
 }

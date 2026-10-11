@@ -46,7 +46,11 @@ impl CollabRepository for PgCollabRepository {
 		Ok(())
 	}
 
-	async fn accept_invite(&self, id: InviteId, user_id: UserId) -> Result<Membership> {
+	async fn accept_invite(
+		&self,
+		id: InviteId,
+		user_id: UserId,
+	) -> Result<Membership> {
 		let mut tx = self.pool.begin().await?;
 
 		let invite: Invite = sqlx::query_as(

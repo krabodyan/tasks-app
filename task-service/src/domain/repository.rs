@@ -1,21 +1,7 @@
 use async_trait::async_trait;
 use kernel::{ListId, TaskId, UserId};
 
-use crate::domain::{Task, TaskList};
-
-#[derive(Debug, thiserror::Error)]
-pub enum DomainError {
-	#[error("not found")]
-	NotFound,
-	#[error("already exists")]
-	AlreadyExists,
-	#[error("db error: {0}")]
-	Database(#[from] sqlx::Error),
-	#[error("http client error: {0}")]
-	Upstream(#[from] reqwest::Error),
-}
-
-pub type Result<T> = std::result::Result<T, DomainError>;
+use crate::domain::{Result, Task, TaskList};
 
 #[async_trait]
 pub trait TaskRepository: Send + Sync {
