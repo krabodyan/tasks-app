@@ -111,3 +111,47 @@ impl Task {
 		self.due_date = due_date;
 	}
 }
+
+#[derive(Debug)]
+pub enum Change<T> {
+	Keep,
+	Clear,
+	Set(T),
+}
+
+impl<T> From<Option<Option<T>>> for Change<T> {
+	fn from(v: Option<Option<T>>) -> Self {
+		match v {
+			None => Change::Keep,
+			Some(None) => Change::Clear,
+			Some(Some(x)) => Change::Set(x),
+		}
+	}
+}
+
+#[derive(Debug)]
+pub struct TaskPatch {
+	pub title: Option<String>,
+	pub description: Change<String>,
+	pub due_date: Change<DateTime<Utc>>,
+}
+
+impl Task {
+	pub fn apply(&mut self, patch: TaskPatch) {
+		if let Some(title) = patch.title {
+			self.title = title;
+		}
+
+		match patch.description {
+			Change::Keep => {}
+			Change::Clear => self.description = None,
+			Change::Set(d) => self.description = Some(d),
+		}
+
+		match patch.due_date {
+			Change::Keep => {}
+			Change::Clear => self.due_date = None,
+			Change::Set(d) => self.due_date = Some(d),
+		}
+	}
+}

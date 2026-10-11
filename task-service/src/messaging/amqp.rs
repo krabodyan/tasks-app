@@ -3,6 +3,7 @@ use contracts::events::TaskEventV1;
 
 use crate::domain::{DomainError, Result, TaskEventPublisher};
 
+#[derive(Clone)]
 pub struct AmqpTaskEventPublisher {
 	ch: lapin::Channel,
 }

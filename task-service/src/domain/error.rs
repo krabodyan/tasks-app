@@ -2,6 +2,8 @@
 pub enum DomainError {
 	#[error("not found")]
 	NotFound,
+	#[error("forbidden")]
+	Forbidden,
 	#[error("already exists")]
 	AlreadyExists,
 	#[error("db error: {0}")]

@@ -1,4 +1,4 @@
 mod collab;
 mod dto;
 
-pub use collab::HttpCollabClient;
+pub use collab::CollabMemberships;

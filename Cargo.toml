@@ -73,13 +73,12 @@ features = [
   "chrono",
   "derive",
   "migrate",
-  "macros",
 ]
 
 [workspace.dependencies.lapin]
 version = "4.12.0"
 default-features = false
-features = ["rustls", "tokio"]
+features = ["tokio"]
 
 [workspace.dependencies.axum]
 version = "0.8.9"
@@ -89,7 +88,7 @@ features = ["http1", "http2", "json", "query", "tokio", "tracing", "macros"]
 [workspace.dependencies.reqwest]
 version = "0.13.5"
 default-features = false
-features = ["json", "http2", "rustls"]
+features = ["json", "http2"]
 
 [workspace.dependencies.tower-http]
 version = "0.7.1"
@@ -104,9 +103,9 @@ features = ["rt-multi-thread", "macros", "signal", "net"]
 [workspace.dependencies.tokio-util]
 version = "0.7.20"
 default-features = false
-features = ["tracing"]
+features = []
 
-[workspace.dependencies.futures-lite]
-version = "2.6.1"
+[workspace.dependencies.futures-util]
+version = "0.3.34"
 default-features = false
 features = ["std"]

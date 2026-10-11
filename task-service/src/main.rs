@@ -1,10 +1,13 @@
+use std::sync::Arc;
+
 use anyhow::{Context, Result};
 use infra::auth::JwtVerifier;
 
-use crate::clients::HttpCollabClient;
+use crate::clients::CollabMemberships;
 use crate::config::ServiceConfig;
 use crate::messaging::AmqpTaskEventPublisher;
 use crate::persistence::{PgTaskListRepository, PgTaskRepository};
+use crate::service::{ListAccess, TaskListService, TaskService};
 
 mod api;
 mod clients;
@@ -12,6 +15,7 @@ mod config;
 mod domain;
 mod messaging;
 mod persistence;
+mod service;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -29,24 +33,30 @@ async fn main() -> Result<()> {
 		.await
 		.context("amqp connection failed")?;
 
-	let pg = infra::pg::connect(&pg).context("pg connection failed")?;
-
-	sqlx::migrate!("./migrations/")
-		.run(&pg)
-		.await
-		.context("pg migrate failed")?;
+	let pg = infra::pg::connect_and_migrate(&pg).await?;
 
 	let router = {
-		let publish_ch = infra::amqp::publisher_channel(&amqp).await?;
-		infra::amqp::declare_topology(&publish_ch).await?;
+		let events = {
+			let ch = infra::amqp::publisher_channel(&amqp).await?;
+			infra::amqp::declare_topology(&ch).await?;
+			Arc::new(AmqpTaskEventPublisher::new(ch))
+		};
 
-		let state = api::AppState::new(
-			JwtVerifier::new(&auth).await?,
-			PgTaskRepository::new(pg.clone()),
-			PgTaskListRepository::new(pg.clone()),
-			HttpCollabClient::new(collab),
-			AmqpTaskEventPublisher::new(publish_ch),
-		);
+		let task_repo = Arc::new(PgTaskRepository::new(pg.clone()));
+		let list_repo = Arc::new(PgTaskListRepository::new(pg.clone()));
+		let memberships = Arc::new(CollabMemberships::new(collab));
+
+		let access = ListAccess::new(list_repo.clone(), memberships.clone());
+
+		let tasks =
+			TaskService::new(access.clone(), task_repo.clone(), events.clone());
+
+		let lists =
+			TaskListService::new(access.clone(), list_repo, memberships);
+
+		let auth = JwtVerifier::new(&auth).await?;
+
+		let state = api::AppState::new(auth, tasks, lists);
 
 		api::router(state)
 	};

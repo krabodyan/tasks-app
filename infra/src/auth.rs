@@ -58,7 +58,7 @@ where
 			.and_then(|v| v.to_str().ok())
 			.and_then(|v| v.strip_prefix("Bearer "))
 			.ok_or_else(|| {
-				tracing::debug!("auth error: no bearer prefix");
+				tracing::trace!("auth error: no bearer prefix");
 				StatusCode::UNAUTHORIZED
 			})?;
 
@@ -66,23 +66,23 @@ where
 			.ok()
 			.and_then(|h| h.kid)
 			.ok_or_else(|| {
-				tracing::debug!("auth error: no key id in header");
+				tracing::trace!("auth error: no key id in header");
 				StatusCode::UNAUTHORIZED
 			})?;
 
 		let jwk = verifier.jwks.find(&kid).ok_or_else(|| {
-			tracing::debug!("auth error: key id not found in verifier");
+			tracing::trace!("auth error: key id not found in verifier");
 			StatusCode::UNAUTHORIZED
 		})?;
 
 		let key = DecodingKey::from_jwk(jwk).map_err(|err| {
-			tracing::debug!("auth error: {err}");
+			tracing::trace!("auth error: {err}");
 			StatusCode::UNAUTHORIZED
 		})?;
 
 		let data = decode::<Claims>(token, &key, &verifier.validation)
 			.map_err(|err| {
-				tracing::debug!("auth error: {err}");
+				tracing::trace!("auth error: {err}");
 				StatusCode::UNAUTHORIZED
 			})?;
 

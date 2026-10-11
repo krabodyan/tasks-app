@@ -24,12 +24,7 @@ async fn main() -> Result<()> {
 		.await
 		.context("amqp connection failed")?;
 
-	let pg = infra::pg::connect(&pg).context("pg connection failed")?;
-
-	sqlx::migrate!("./migrations/")
-		.run(&pg)
-		.await
-		.context("pg migrate failed")?;
+	let pg = infra::pg::connect_and_migrate(&pg).await?;
 
 	let router = {
 		let state = api::AppState::new(

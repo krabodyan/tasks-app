@@ -14,11 +14,11 @@ pub struct Envelope<T> {
 
 impl<T> Envelope<T> {
 	#[must_use]
-	pub fn new(task_id: Uuid, payload: T) -> Self {
+	pub fn new(aggregate_id: Uuid, payload: T) -> Self {
 		Self {
 			event_id: Uuid::new_v4(),
 			occurred_at: Utc::now(),
-			aggregate_id: task_id,
+			aggregate_id,
 			traceparent: None,
 			payload,
 		}

@@ -61,12 +61,19 @@ services:
       postgres-kc:
         condition: service_healthy
 
-    # dev only
-    ports:
-      - 5000:8080
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200'
+
+      interval: 3s
+      retries: 20
+      start_period: 60s
 
     labels:
       - "traefik.enable=true"
+
       - "traefik.http.routers.keycloak.rule=Host(`auth.taskflow.local`)"
       - "traefik.http.routers.keycloak.entrypoints=web"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
@@ -75,6 +82,7 @@ services:
       - KC_HOSTNAME=auth.taskflow.local
       - KC_HOSTNAME_STRICT=false
       - KC_PROXY_HEADERS=xforwarded
+      - KC_HEALTH_ENABLED=true
 
       - KC_DB=postgres
       - KC_DB_URL=jdbc:postgresql://postgres-kc:5432/keycloak
@@ -90,6 +98,7 @@ services:
     image: traefik:v3.7
 
     command:
+      - "--accesslog=true"
       - "--api.insecure=true"
       - "--api.dashboard=true"
       - "--providers.docker=true"
@@ -98,7 +107,7 @@ services:
 
     ports:
       - 80:80
-      - 8001:8080
+      - 8080:8080
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -110,7 +119,7 @@ services:
 
     ports:
       - 5672:5672
-      - 8002:15672
+      - 8001:15672
 
     environment:
       - RABBITMQ_DEFAULT_USER=taskflow
@@ -155,16 +164,31 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "http://127.0.0.1:8080/health"
+        ]
+      interval: 3s
+      retries: 20
 
     environment:
-      - TASKFLOW_COLLAB__URL="http://collab-service:8080"
-      - TASKFLOW_PG__URL="postgres://taskflow:taskflow@postgres:5432/tasks"
-      - TASKFLOW_AMQP__URL="amqp://taskflow:taskflow@rabbitmq:5672/%2f"
-      - TASKFLOW_AUTH__ISSUER="http://auth.taskflow.local/realms/taskflow"
-      - TASKFLOW_AUTH__JWKS="http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs"
+      - TASKFLOW_COLLAB__URL=http://collab-service:8080
+      - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/tasks
+      - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
+      - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_AUTH__ISSUER=http://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
 
     labels:
       - traefik.enable=true
+
       - traefik.http.routers.task.rule=PathPrefix(`/api/tasks`)
       - traefik.http.routers.task.entrypoints=web
       - traefik.http.routers.task.middlewares=task-strip
@@ -188,16 +212,31 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "http://127.0.0.1:8080/health"
+        ]
+      interval: 3s
+      retries: 20
 
     environment:
-      - TASKFLOW_PG__URL="postgres://taskflow:taskflow@postgres:5432/collab"
-      - TASKFLOW_AMQP__URL="amqp://taskflow:taskflow@rabbitmq:5672/%2f"
-      - TASKFLOW_AUTH__ISSUER="http://auth.taskflow.local/realms/taskflow"
-      - TASKFLOW_AUTH__JWKS="http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs"
+      - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/collab
+      - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
+      - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_AUTH__ISSUER=http://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
 
     labels:
       - traefik.enable=true
-      - traefik.http.routers.collab.rule=PathPrefix(`/api/collab`)
+
+      - traefik.http.routers.collab.rule=PathPrefix(`/api/collab`) && !PathPrefix(`/api/collab/internal`)
       - traefik.http.routers.collab.entrypoints=web
       - traefik.http.routers.collab.middlewares=collab-strip
       - traefik.http.middlewares.collab-strip.stripprefix.prefixes=/api/collab
@@ -222,7 +261,8 @@ services:
         condition: service_healthy
 
     environment:
-      - TASKFLOW_PG__URL="postgres://taskflow:taskflow@postgres:5432/notifications"
-      - TASKFLOW_AMQP__URL="amqp://taskflow:taskflow@rabbitmq:5672/%2f"
-      - TASKFLOW_AUTH__ISSUER="http://auth.taskflow.local/realms/taskflow"
-      - TASKFLOW_AUTH__JWKS="http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs"
+      - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/notifications
+      - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
+      - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_AUTH__ISSUER=http://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs

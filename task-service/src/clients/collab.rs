@@ -6,14 +6,14 @@ use kernel::{ListId, UserId};
 use reqwest::StatusCode;
 
 use crate::clients::dto::collab::RegisterListRequest;
-use crate::domain::{MembershipChecker, Result};
+use crate::domain::{Memberships, Result};
 
-pub struct HttpCollabClient {
+pub struct CollabMemberships {
 	base_url: String,
 	client: reqwest::Client,
 }
 
-impl HttpCollabClient {
+impl CollabMemberships {
 	pub fn new(config: UpstreamConfig) -> Self {
 		Self {
 			base_url: config.url,
@@ -27,7 +27,7 @@ impl HttpCollabClient {
 }
 
 #[async_trait]
-impl MembershipChecker for HttpCollabClient {
+impl Memberships for CollabMemberships {
 	async fn is_member(
 		&self,
 		user_id: UserId,

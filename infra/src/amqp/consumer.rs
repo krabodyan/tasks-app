@@ -1,6 +1,6 @@
 use contracts::Envelope;
 use contracts::events::TaskEventV1;
-use futures_lite::StreamExt;
+use futures_util::StreamExt;
 use lapin::Channel;
 use lapin::options::{BasicAckOptions, BasicConsumeOptions, BasicNackOptions};
 use lapin::types::FieldTable;

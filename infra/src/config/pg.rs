@@ -1,9 +1,12 @@
+use std::path::PathBuf;
+
 use figment::{Error, Metadata, Profile, value};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PgConfig {
 	pub url: String,
+	pub migrations_dir: PathBuf,
 }
 
 impl figment::Provider for PgConfig {

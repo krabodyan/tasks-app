@@ -12,6 +12,9 @@ run-task: (_run "task-service" "tasks" "5001")
 run-collab: (_run "collab-service" "collab" "5002")
 run-notify: (_run "notification-service" "notifications" "5003")
 
+scale count:
+    docker compose -p taskflow scale collab-service={{ count }} task-service={{ count }} notification-service={{ count }}
+
 dev:
     docker compose up -d
 

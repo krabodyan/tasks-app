@@ -17,6 +17,7 @@ impl From<DomainError> for ApiError {
 	fn from(err: DomainError) -> Self {
 		match err {
 			DomainError::NotFound => Self::NotFound,
+			DomainError::Forbidden => Self::Forbidden,
 			DomainError::AlreadyExists => Self::Conflict,
 
 			other @ DomainError::Upstream(_) => Self::Upstream(other),

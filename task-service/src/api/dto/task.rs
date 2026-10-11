@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use kernel::{ListId, TaskId, UserId};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{AssignmentState, Task, TaskStatus};
+use crate::domain::{AssignmentState, Task, TaskPatch, TaskStatus};
 
 #[derive(Debug, Deserialize)]
 pub struct TaskCreateRequest {
@@ -40,6 +40,16 @@ pub struct TaskUpdateRequest {
 	#[serde(default, with = "::serde_with::rust::double_option")]
 	#[allow(clippy::option_option)]
 	pub due_date: Option<Option<DateTime<Utc>>>,
+}
+
+impl From<TaskUpdateRequest> for TaskPatch {
+	fn from(r: TaskUpdateRequest) -> Self {
+		Self {
+			title: r.title,
+			description: r.description.into(),
+			due_date: r.due_date.into(),
+		}
+	}
 }
 
 #[derive(Debug, Serialize)]

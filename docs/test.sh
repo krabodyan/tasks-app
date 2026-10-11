@@ -239,6 +239,9 @@ expect_status "$USER_B не видит таски чужого списка -> 4
 
 section "Internal API"
 
+request "" GET "$COLLAB_URL/internal/members/$LIST_ID/$ID_B"
+expect_status "internal недоступен снаружи" "403|404|418"
+
 # request "" GET "$TASK_URL/internal/lists/$LIST_ID/owner"
 # expect_status "task: owner списка" "200"
 # expect_json "owner = $USER_A" '.owner == $id' --arg id "$ID_A"
@@ -246,8 +249,8 @@ section "Internal API"
 # request "" GET "$TASK_URL/internal/lists/$(uuid)/owner"
 # expect_status "task: owner несуществующего списка -> 404" "404"
 
-request "" GET "$COLLAB_URL/internal/members/$LIST_ID/$ID_B"
-expect_status "collab: $USER_B ещё не участник -> 404" "404"
+# request "" GET "$COLLAB_URL/internal/members/$LIST_ID/$ID_B"
+# expect_status "collab: $USER_B ещё не участник -> 404" "404"
 
 # --- приглашения ----------------------------------------------------------
 
@@ -286,8 +289,8 @@ expect_json "membership с ролью member" \
 as_b POST "$COLLAB_URL/invites/$INVITE_ID/accept"
 expect_status "повторное принятие -> 404" "404"
 
-request "" GET "$COLLAB_URL/internal/members/$LIST_ID/$ID_B"
-expect_status "collab: $USER_B теперь участник" "200"
+# request "" GET "$COLLAB_URL/internal/members/$LIST_ID/$ID_B"
+# expect_status "collab: $USER_B теперь участник" "200"
 
 as_a GET "$COLLAB_URL/members?list_id=$LIST_ID"
 expect_status "$USER_A смотрит участников" "200"
