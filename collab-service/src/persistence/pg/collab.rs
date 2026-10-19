@@ -26,6 +26,7 @@ impl CollabRepository for PgCollabRepository {
 			INSERT INTO invites
 			(id, user_id, list_id, status, created_at)
 			VALUES ($1, $2, $3, 'pending', $4)
+			ON CONFLICT (id) DO NOTHING
 			",
 		)
 		.bind(invite.id())
@@ -166,7 +167,7 @@ impl CollabRepository for PgCollabRepository {
 		sqlx::query(
 			"
 			SELECT 1 FROM memberships
-			WHERE list_id = $1 AND user_id = $2 AND role = 'member'
+			WHERE list_id = $1 AND user_id = $2
 			",
 		)
 		.bind(list_id)

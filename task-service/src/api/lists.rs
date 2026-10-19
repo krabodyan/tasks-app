@@ -28,6 +28,6 @@ pub async fn get_list(
 	State(lists): State<TaskListService>,
 	Path(list_id): Path<ListId>,
 ) -> Result<Json<TaskListResponse>> {
-	let list = lists.ensure_access(list_id, user_id).await?;
+	let list = lists.get(user_id, list_id).await?;
 	Ok(Json(TaskListResponse::from(&list)))
 }

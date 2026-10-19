@@ -3,13 +3,13 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use kernel::{ListId, UserId};
 
-use super::CollabRepo;
+use super::Collab;
 use super::error::{ApiError, Result};
 use crate::api::dto::internal::RegisterListRequest;
 use crate::domain::Membership;
 
 pub async fn check_member(
-	State(collab): CollabRepo,
+	State(collab): Collab,
 	Path((list_id, user_id)): Path<(ListId, UserId)>,
 ) -> Result<StatusCode> {
 	if collab.is_member(list_id, user_id).await? {
@@ -20,7 +20,7 @@ pub async fn check_member(
 }
 
 pub async fn register_list(
-	State(collab): CollabRepo,
+	State(collab): Collab,
 	Json(req): Json<RegisterListRequest>,
 ) -> Result<StatusCode> {
 	let membership = Membership::owner(req.list_id, req.owner_id);

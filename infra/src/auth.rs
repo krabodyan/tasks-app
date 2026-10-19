@@ -49,7 +49,7 @@ where
 	async fn from_request_parts(
 		parts: &mut Parts,
 		state: &S,
-	) -> Result<Self, Self::Rejection> {
+	) -> std::result::Result<Self, Self::Rejection> {
 		let verifier = Arc::<JwtVerifier>::from_ref(state);
 
 		let token = parts
@@ -86,6 +86,6 @@ where
 				StatusCode::UNAUTHORIZED
 			})?;
 
-		Ok(Auth(data.claims.sub))
+		Ok(Self(data.claims.sub))
 	}
 }

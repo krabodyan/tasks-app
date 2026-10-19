@@ -13,10 +13,8 @@ use serde::Serialize;
 use crate::config::AmqpConfig;
 
 mod consumer;
-mod producer;
 
 pub use consumer::run_consumer;
-pub use producer::run_producer;
 
 pub async fn connect(config: &AmqpConfig) -> lapin::Result<Connection> {
 	let props = ConnectionProperties::default()

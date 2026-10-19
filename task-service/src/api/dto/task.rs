@@ -32,6 +32,7 @@ impl From<&Task> for TaskCreateResponse {
 #[derive(Debug, Deserialize)]
 pub struct TaskUpdateRequest {
 	pub title: Option<String>,
+	pub status: Option<TaskStatus>,
 
 	#[serde(default, with = "::serde_with::rust::double_option")]
 	#[allow(clippy::option_option)]
@@ -46,6 +47,7 @@ impl From<TaskUpdateRequest> for TaskPatch {
 	fn from(r: TaskUpdateRequest) -> Self {
 		Self {
 			title: r.title,
+			status: r.status,
 			description: r.description.into(),
 			due_date: r.due_date.into(),
 		}

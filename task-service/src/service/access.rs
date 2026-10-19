@@ -18,7 +18,25 @@ impl ListAccess {
 		Self { lists, memberships }
 	}
 
-	pub async fn ensure(
+	pub async fn ensure_member(
+		&self,
+		user_id: UserId,
+		list_id: ListId,
+	) -> Result<TaskList, DomainError> {
+		let list = self
+			.lists
+			.find_by_id(list_id)
+			.await?
+			.ok_or(DomainError::NotFound)?;
+
+		if self.memberships.is_member(user_id, list_id).await? {
+			Ok(list)
+		} else {
+			Err(DomainError::Forbidden)
+		}
+	}
+
+	pub async fn ensure_owner(
 		&self,
 		list_id: ListId,
 		user_id: UserId,
@@ -29,9 +47,7 @@ impl ListAccess {
 			.await?
 			.ok_or(DomainError::NotFound)?;
 
-		if list.owner_id() == user_id ||
-			self.memberships.is_member(user_id, list_id).await?
-		{
+		if list.owner_id() == user_id {
 			Ok(list)
 		} else {
 			Err(DomainError::Forbidden)

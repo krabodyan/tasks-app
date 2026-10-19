@@ -26,14 +26,6 @@ impl TaskListService {
 		}
 	}
 
-	pub async fn ensure_access(
-		&self,
-		list_id: ListId,
-		user_id: UserId,
-	) -> Result<TaskList> {
-		self.access.ensure(list_id, user_id).await
-	}
-
 	pub async fn create(&self, list: &TaskList) -> Result<()> {
 		self.memberships
 			.register_list(list.owner_id(), list.id())
@@ -42,5 +34,13 @@ impl TaskListService {
 		self.lists.insert(list).await?;
 
 		Ok(())
+	}
+
+	pub async fn get(
+		&self,
+		user_id: UserId,
+		list_id: ListId,
+	) -> Result<TaskList> {
+		self.access.ensure_member(user_id, list_id).await
 	}
 }

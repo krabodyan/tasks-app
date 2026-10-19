@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>taskflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1",
+    "htm": "https://esm.sh/htm@3.1.1"
+  }
+}
+</script>
+<style>
+:root {
+  --paper: #f5f7f4;
+  --surface: #ffffff;
+  --ink: #1e2b45;
+  --ink-soft: #5a6578;
+  --rule: #d5e1ef;
+  --rule-strong: #b3c4da;
+  --margin: #d9534f;
+  --ok: #2f7d4f;
+  --warn: #a8661a;
+  --hover: #eef2f8;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+.muted { color: var(--ink-soft); }
+.small { font-size: 0.875rem; }
+.mono { font-family: var(--mono); font-size: 0.8rem; }
+
+.btn {
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #2c3c5e; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-soft); padding: 5px 8px; }
+.btn.quiet:hover { color: var(--ink); background: var(--hover); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+input, select, textarea {
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--surface);
+  min-width: 0;
+}
+textarea { resize: vertical; }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.grow { flex: 1; }
+
+/* top bar */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.brand { font-weight: 700; font-size: 1.25rem; margin-right: 8px; }
+.acct {
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  padding: 3px 4px 3px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--surface);
+}
+.acct.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.acct.active .btn.quiet { color: #c9d3e3; }
+.acct .name { border: 0; background: none; padding: 0; cursor: pointer; }
+.acct .btn.quiet { padding: 0 8px; border-radius: 999px; }
+.login { margin-left: auto; }
+.login input { width: 120px; }
+.me { user-select: all; color: var(--ink-soft); }
+
+/* layout */
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  gap: 24px;
+  padding: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  align-items: start;
+}
+@media (max-width: 1050px) {
+  .layout { grid-template-columns: 1fr; }
+}
+.panel > section + section { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+/* lists */
+
+.lists li { display: flex; align-items: center; }
+.lists .open {
+  flex: 1;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 6px 10px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lists .open:hover { background: var(--hover); }
+.lists .current .open { border-left-color: var(--ink); font-weight: 700; }
+.lists .empty { padding: 6px 10px; }
+
+/* notebook */
+
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 12px; }
+.empty-board {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--ink-soft);
+  border: 1px dashed var(--rule-strong);
+  border-radius: 6px;
+}
+
+.sheet {
+  position: relative;
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent 39px,
+    var(--rule) 39px, var(--rule) 40px
+  );
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0 16px 40px 64px;
+  min-height: 420px;
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 48px;
+  width: 2px;
+  background: var(--margin);
+  opacity: 0.55;
+}
+
+.new-task { height: 40px; display: flex; gap: 8px; align-items: center; }
+.new-task .title { flex: 1; }
+
+.task { min-height: 40px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ok);
+  cursor: pointer;
+}
+.check:disabled { cursor: progress; }
+.task-title {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  font-size: 1.05rem;
+}
+.task-title:hover { text-decoration: underline; text-decoration-color: var(--rule-strong); }
+.task.done .task-title { text-decoration: line-through; color: var(--ink-soft); }
+.badge {
+  font-size: 0.8rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 0 6px;
+  color: var(--ink-soft);
+  background: var(--surface);
+}
+.meta { font-size: 0.875rem; color: var(--ink-soft); }
+
+.task-edit {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 12px;
+  margin: 4px 0 12px;
+}
+.task-edit label { display: grid; gap: 2px; font-size: 0.875rem; color: var(--ink-soft); }
+.task-edit label > * { color: var(--ink); font-size: 1rem; }
+
+/* sharing */
+
+.people li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.people li:last-child { border-bottom: 0; }
+.stack { display: grid; gap: 8px; }
+
+/* request log */
+
+.log { max-width: 1400px; margin: 0 auto 48px; padding: 0 20px; }
+.log-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.log-box { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; }
+.log-box details { border-bottom: 1px solid var(--rule); }
+.log-box details:last-child { border-bottom: 0; }
+.log-box summary {
+  display: grid;
+  grid-template-columns: 70px 70px 60px minmax(0, 1fr) 50px 60px 140px;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  align-items: center;
+  list-style: none;
+}
+.log-box summary::-webkit-details-marker { display: none; }
+.log-box summary:hover { background: #f3f6fa; }
+.log-box code { font-family: var(--mono); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-box .inst { font-family: var(--mono); font-size: 0.75rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; }
+.log-box .detail { padding: 0 12px 12px; display: grid; gap: 4px; }
+.log-box pre {
+  margin: 0;
+  padding: 8px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  background: #f3f6fa;
+  border-radius: 4px;
+  overflow-x: auto;
+  max-height: 320px;
+}
+.log-empty { padding: 16px 12px; }
+@media (max-width: 760px) {
+  .log-box summary { grid-template-columns: 60px 50px minmax(0, 1fr) 40px; }
+  .log-box summary .u, .log-box summary .ms, .log-box summary .inst { display: none; }
+}
+
+.s2 { color: var(--ok); font-weight: 700; }
+.s4 { color: var(--warn); font-weight: 700; }
+.s5, .s0 { color: var(--margin); font-weight: 700; }
+
+.lb { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 12px; }
+.lb-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 40px; gap: 8px; align-items: center; margin-top: 6px; }
+.lb-name { font-family: var(--mono); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; }
+.lb-track { background: var(--hover); border-radius: 3px; height: 18px; }
+.lb-bar { background: var(--ink); border-radius: 3px; height: 18px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 32px));
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(30, 43, 69, 0.25);
+}
+
+.boot { padding: 48px; text-align: center; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div id="root"><p class="boot">Завантажуємо інтерфейс…</p></div>
+
+<script type="module">
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import htm from 'htm';
+
+const html = htm.bind(React.createElement);
+
+const KC_TOKEN_URL = 'http://auth.taskflow.local/realms/taskflow/protocol/openid-connect/token';
+const KC_CLIENT = 'taskflow';
+const STORAGE_KEY = 'taskflow-ui';
+
+const STATUS = {
+  todo: 'до виконання',
+  in_progress: 'в роботі',
+  pending_approval: 'на перевірці',
+  done: 'виконано',
+  rejected: 'відхилено',
+};
+// статуси, які можна обрати в редакторі (мають збігатися з serde-назвами TaskStatus)
+const EDITABLE_STATUSES = ['todo', 'in_progress', 'done'];
+
+const ASSIGNMENT = { pending: 'чекає підтвердження', confirmed: 'підтверджено' };
+const ROLE = { owner: 'власник', member: 'учасник' };
+
+/* ---------------- plain helpers ---------------- */
+
+function loadStore() {
+  const empty = { accounts: {}, active: null, lists: {} };
+  try {
+    return { ...empty, ...(JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}) };
+  } catch {
+    return empty;
+  }
+}
+
+function saveStore(store) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
+}
+
+function decodeJwt(token) {
+  const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(part), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+const shortId = (id) => (id ? String(id).slice(0, 8) : '—');
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleString('uk-UA', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+const fromLocalInput = (value) => (value ? new Date(value).toISOString() : null);
+
+function explain(res, known = {}) {
+  if (known[res.status]) return known[res.status];
+  if (res.status === 0) return 'Сервер недоступний';
+  if (res.status === 401) return 'Потрібно увійти знову';
+  if (res.status === 403) return 'Немає доступу';
+  if (res.status === 404) return 'Не знайдено';
+  return `Помилка ${res.status}`;
+}
+
+async function keycloak(params) {
+  const res = await fetch(KC_TOKEN_URL, {
+    method: 'POST',
+    body: new URLSearchParams({ client_id: KC_CLIENT, ...params }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error_description || data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+// access-токени тримаємо лише в пам'яті
+const tokens = {};
+
+function acceptTokens(data, fallbackName) {
+  const claims = decodeJwt(data.access_token);
+  tokens[claims.sub] = { access: data.access_token, exp: claims.exp };
+  return {
+    sub: claims.sub,
+    username: claims.preferred_username || fallbackName,
+    refresh: data.refresh_token,
+  };
+}
+
+let logSeq = 0;
+
+/* ---------------- app ---------------- */
+
+function App() {
+  const [store, setStore] = useState(loadStore);
+  const storeRef = useRef(store);
+  storeRef.current = store;
+  useEffect(() => saveStore(store), [store]);
+
+  const [toastText, setToastText] = useState(null);
+  const toastTimer = useRef();
+  const toast = useCallback((text) => {
+    setToastText(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastText(null), 5000);
+  }, []);
+
+  const [log, setLog] = useState([]);
+
+  /* ---- auth ---- */
+
+  const refreshing = useRef({});
+
+  const tokenFor = useCallback(async (sub) => {
+    const current = tokens[sub];
+    if (current && current.exp * 1000 - Date.now() > 15000) return current.access;
+
+    const account = storeRef.current.accounts[sub];
+    if (!account?.refresh) throw new Error(`Сесія ${account?.username ?? ''} закінчилась, увійдіть знову`);
+
+    refreshing.current[sub] ??= (async () => {
+      try {
+        const data = await keycloak({ grant_type: 'refresh_token', refresh_token: account.refresh });
+        const next = acceptTokens(data, account.username);
+        setStore((s) => ({ ...s, accounts: { ...s.accounts, [sub]: next } }));
+        return tokens[sub].access;
+      } catch {
+        setStore((s) => ({
+          ...s,
+          accounts: { ...s.accounts, [sub]: { ...s.accounts[sub], refresh: null } },
+        }));
+        throw new Error(`Сесія ${account.username} закінчилась, увійдіть знову`);
+      } finally {
+        delete refreshing.current[sub];
+      }
+    })();
+
+    return refreshing.current[sub];
+  }, []);
+
+  const login = useCallback(async (username, password) => {
+    try {
+      const data = await keycloak({ grant_type: 'password', username, password });
+      const account = acceptTokens(data, username);
+      setStore((s) => ({
+        ...s,
+        active: account.sub,
+        accounts: { ...s.accounts, [account.sub]: account },
+      }));
+    } catch (e) {
+      toast(e instanceof TypeError
+        ? 'Keycloak не відповів. Перевірте Web origin http://taskflow.local у клієнті taskflow.'
+        : `Не вдалося увійти як ${username}: ${e.message}`);
+    }
+  }, [toast]);
+
+  const switchTo = (sub) => setStore((s) => ({ ...s, active: sub }));
+
+  const logout = (sub) => {
+    delete tokens[sub];
+    setStore((s) => {
+      const accounts = { ...s.accounts };
+      delete accounts[sub];
+      const active = s.active === sub ? (Object.keys(accounts)[0] ?? null) : s.active;
+      return { ...s, accounts, active };
+    });
+  };
+
+  /* ---- api ---- */
+
+  const api = useCallback(async (method, path, body) => {
+    const sub = storeRef.current.active;
+    const user = sub ? storeRef.current.accounts[sub]?.username : 'анонім';
+    const headers = {};
+    if (sub) {
+      try {
+        headers['Authorization'] = 'Bearer ' + await tokenFor(sub);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+    const started = performance.now();
+    let status = 0;
+    let text = '';
+    let instance = '—';
+    try {
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      status = res.status;
+      instance = res.headers.get('x-instance') || '—';
+      text = await res.text();
+    } catch (e) {
+      text = String(e);
+    }
+
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch {}
+
+    const entry = {
+      id: ++logSeq,
+      time: new Date().toLocaleTimeString('uk-UA'),
+      user,
+      method,
+      path,
+      status,
+      ms: Math.round(performance.now() - started),
+      instance,
+      request: body,
+      response: json !== null ? JSON.stringify(json, null, 2) : text,
+    };
+    setLog((prev) => [entry, ...prev].slice(0, 100));
+
+    return { ok: status >= 200 && status < 300, status, json };
+  }, [tokenFor, toast]);
+
+  /* ---- lists ---- */
+
+  const [selectedId, setSelectedId] = useState(null);
+  useEffect(() => setSelectedId(null), [store.active]);
+
+  const rememberList = useCallback((id, name) => {
+    setStore((s) => {
+      if (!s.active) return s;
+      const lists = s.lists[s.active] ?? [];
+      const existing = lists.find((l) => l.id === id);
+      let next;
+      if (existing) {
+        if (!name || existing.name === name) return s;
+        next = lists.map((l) => (l.id === id ? { ...l, name } : l));
+      } else {
+        next = [...lists, { id, name: name || shortId(id) }];
+      }
+      return { ...s, lists: { ...s.lists, [s.active]: next } };
+    });
+  }, []);
+
+  const forgetList = (id) => {
+    setStore((s) => ({
+      ...s,
+      lists: { ...s.lists, [s.active]: (s.lists[s.active] ?? []).filter((l) => l.id !== id) },
+    }));
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const createList = async (name) => {
+    const res = await api('POST', '/api/tasks/lists', { name });
+    if (!res.ok) return toast(explain(res));
+    rememberList(res.json.id, name);
+    setSelectedId(res.json.id);
+  };
+
+  const current = useList(api, selectedId, store.active, rememberList);
+
+  const nameOf = (sub) => store.accounts[sub]?.username || shortId(sub);
+  const listName = (id) => {
+    for (const lists of Object.values(store.lists)) {
+      const found = lists.find((l) => l.id === id);
+      if (found) return found.name;
+    }
+    return shortId(id);
+  };
+
+  const myLists = store.active ? (store.lists[store.active] ?? []) : [];
+
+  return html`
+    <${Header}
+      store=${store}
+      onLogin=${login}
+      onSwitch=${switchTo}
+      onLogout=${logout}
+    />
+    <main className="layout">
+      <${Sidebar}
+        active=${store.active}
+        lists=${myLists}
+        selectedId=${selectedId}
+        onOpen=${setSelectedId}
+        onForget=${forgetList}
+        onCreate=${createList}
+      />
+      <${Board}
+        active=${store.active}
+        selectedId=${selectedId}
+        current=${current}
+        api=${api}
+        toast=${toast}
+        nameOf=${nameOf}
+      />
+      <${SharePanel}
+        api=${api}
+        toast=${toast}
+        active=${store.active}
+        accounts=${store.accounts}
+        list=${current.list}
+        nameOf=${nameOf}
+        listName=${listName}
+        onOpenList=${(id) => { rememberList(id); setSelectedId(id); }}
+      />
+    </main>
+    <${RequestLog} entries=${log} onClear=${() => setLog([])} />
+    ${toastText && html`<div className="toast" role="status" aria-live="polite">${toastText}</div>`}
+  `;
+}
+
+/* ---------------- data hook ---------------- */
+
+function useList(api, listId, active, onLoaded) {
+  const [state, setState] = useState({ list: null, tasks: [], error: null, loading: false });
+  const requestRef = useRef(0);
+
+  const load = useCallback(async () => {
+    const request = ++requestRef.current;
+    if (!listId || !active) {
+      setState({ list: null, tasks: [], error: null, loading: false });
+      return;
+    }
+    setState((s) => ({ ...s, loading: true }));
+
+    const listRes = await api('GET', `/api/tasks/lists/${listId}`);
+    if (request !== requestRef.current) return;
+    if (!listRes.ok) {
+      setState({
+        list: null,
+        tasks: [],
+        loading: false,
+        error: explain(listRes, { 403: 'У вас немає доступу до цього списку', 404: 'Список не знайдено' }),
+      });
+      return;
+    }
+
+    const tasksRes = await api('GET', `/api/tasks/lists/${listId}/tasks`);
+    if (request !== requestRef.current) return;
+
+    // у TaskListResponse немає id, тому беремо його із запиту
+    setState({
+      list: { id: listId, ...listRes.json },
+      tasks: tasksRes.ok ? tasksRes.json : [],
+      error: null,
+      loading: false,
+    });
+    onLoaded(listId, listRes.json.name);
+  }, [api, listId, active, onLoaded]);
+
+  useEffect(() => { load(); }, [load]);
+
+  return { ...state, reload: load };
+}
+
+/* ---------------- header ---------------- */
+
+function Header({ store, onLogin, onSwitch, onLogout }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+
+  const submit = (e) => {
+    e.preventDefault();
+    onLogin(username.trim(), password);
+    setUsername('');
+    setPassword('');
+  };
+
+  return html`
+    <header className="top">
+      <div className="brand">taskflow</div>
+
+      <div className="row">
+        ${Object.values(store.accounts).map((account) => {
+          const active = account.sub === store.active;
+          return html`
+            <span key=${account.sub} className=${'acct' + (active ? ' active' : '')}>
+              <button
+                className="name"
+                title=${account.sub}
+                aria-pressed=${active}
+                onClick=${() => onSwitch(account.sub)}
+              >
+                ${account.username}${account.refresh ? '' : ' (сесія закінчилась)'}
+              </button>
+              <button
+                className="btn quiet"
+                title="Вийти"
+                aria-label=${`Вийти з ${account.username}`}
+                onClick=${() => onLogout(account.sub)}
+              >×</button>
+            </span>
+          `;
+        })}
+      </div>
+
+      ${store.active && html`<span className="me mono" title="Ваш id">${store.active}</span>`}
+
+      <form className="login row" onSubmit=${submit}>
+        <input
+          placeholder="логін"
+          autoComplete="username"
+          aria-label="Логін"
+          required
+          value=${username}
+          onChange=${(e) => setUsername(e.target.value)}
+        />
+        <input
+          placeholder="пароль"
+          type="password"
+          autoComplete="current-password"
+          aria-label="Пароль"
+          required
+          value=${password}
+          onChange=${(e) => setPassword(e.target.value)}
+        />
+        <button className="btn primary">Увійти</button>
+        <button className="btn quiet" type="button" onClick=${() => onLogin('alice', 'alice')}>alice</button>
+        <button className="btn quiet" type="button" onClick=${() => onLogin('bob', 'bob')}>bob</button>
+      </form>
+    </header>
+  `;
+}
+
+/* ---------------- sidebar ---------------- */
+
+function Sidebar({ active, lists, selectedId, onOpen, onForget, onCreate }) {
+  const [name, setName] = useState('');
+  const [openId, setOpenId] = useState('');
+
+  return html`
+    <aside className="panel">
+      <section>
+        <h2>Списки</h2>
+        <ul className="lists">
+          ${lists.map((list) => html`
+            <li key=${list.id} className=${list.id === selectedId ? 'current' : ''}>
+              <button className="open" title=${list.id} onClick=${() => onOpen(list.id)}>${list.name}</button>
+              <button
+                className="btn quiet small"
+                title="Прибрати з меню"
+                aria-label=${`Прибрати ${list.name} з меню`}
+                onClick=${() => onForget(list.id)}
+              >×</button>
+            </li>
+          `)}
+          ${!active && html`<li className="empty muted small">Увійдіть, щоб побачити списки.</li>`}
+          ${active && !lists.length && html`<li className="empty muted small">Списків поки немає. Створіть перший нижче.</li>`}
+        </ul>
+      </section>
+
+      <section>
+        <form
+          className="row"
+          onSubmit=${(e) => { e.preventDefault(); onCreate(name.trim()); setName(''); }}
+        >
+          <input
+            className="grow"
+            placeholder="Назва списку"
+            aria-label="Назва нового списку"
+            required
+            disabled=${!active}
+            value=${name}
+            onChange=${(e) => setName(e.target.value)}
+          />
+          <button className="btn" disabled=${!active}>Створити</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Відкрити за id</h2>
+        <form
+          className="row"
+          onSubmit=${(e) => { e.preventDefault(); onOpen(openId.trim()); setOpenId(''); }}
+        >
+          <input
+            className="grow"
+            placeholder="list_id"
+            aria-label="Id списку"
+            required
+            disabled=${!active}
+            value=${openId}
+            onChange=${(e) => setOpenId(e.target.value)}
+          />
+          <button className="btn" disabled=${!active}>Відкрити</button>
+        </form>
+      </section>
+    </aside>
+  `;
+}
+
+/* ---------------- board ---------------- */
+
+function Board({ active, selectedId, current, api, toast, nameOf }) {
+  const [title, setTitle] = useState('');
+  const [due, setDue] = useState('');
+  const [openTask, setOpenTask] = useState(null);
+
+  useEffect(() => setOpenTask(null), [selectedId]);
+
+  if (!active) {
+    return html`<section><div className="empty-board">Увійдіть як alice або bob, щоб почати.</div></section>`;
+  }
+  if (!selectedId) {
+    return html`<section><div className="empty-board">Оберіть список ліворуч або створіть новий.</div></section>`;
+  }
+  if (current.error) {
+    return html`<section><div className="empty-board">${current.error}</div></section>`;
+  }
+  if (!current.list) {
+    return html`<section><div className="empty-board">Завантажуємо список…</div></section>`;
+  }
+
+  const { list, tasks } = current;
+
+  const addTask = async (e) => {
+    e.preventDefault();
+    const body = { list_id: list.id, title: title.trim() };
+    if (due) body.due_date = fromLocalInput(due);
+    const res = await api('POST', '/api/tasks/tasks', body);
+    if (!res.ok) return toast(explain(res));
+    setTitle('');
+    setDue('');
+    current.reload();
+  };
+
+  return html`
+    <section>
+      <div className="board-head">
+        <div>
+          <h1>${list.name}</h1>
+          <p className="muted small">Власник: ${nameOf(list.owner_id)}. Id: <span className="mono">${list.id}</span></p>
+        </div>
+        <button className="btn quiet" onClick=${current.reload}>Оновити</button>
+      </div>
+
+      <div className="sheet">
+        <form className="new-task" onSubmit=${addTask}>
+          <input
+            className="title"
+            placeholder="Що потрібно зробити?"
+            aria-label="Назва задачі"
+            required
+            value=${title}
+            onChange=${(e) => setTitle(e.target.value)}
+          />
+          <input
+            type="datetime-local"
+            aria-label="Термін"
+            value=${due}
+            onChange=${(e) => setDue(e.target.value)}
+          />
+          <button className="btn primary">Додати</button>
+        </form>
+
+        <ul>
+          ${tasks.map((task) => html`
+            <${TaskRow}
+              key=${task.id}
+              task=${task}
+              open=${openTask === task.id}
+              onToggle=${() => setOpenTask(openTask === task.id ? null : task.id)}
+              onSaved=${() => { setOpenTask(null); current.reload(); }}
+              onChanged=${current.reload}
+              api=${api}
+              toast=${toast}
+              nameOf=${nameOf}
+            />
+          `)}
+          ${!tasks.length && html`<li className="task muted">Задач поки немає.</li>`}
+        </ul>
+      </div>
+    </section>
+  `;
+}
+
+function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf }) {
+  const [busy, setBusy] = useState(false);
+  const done = task.status === 'done';
+
+  const toggleDone = async () => {
+    setBusy(true);
+    const res = await api('PATCH', `/api/tasks/tasks/${task.id}`, { status: done ? 'todo' : 'done' });
+    setBusy(false);
+    if (!res.ok) return toast(explain(res, { 422: 'Сервер не приймає зміну статусу. Перевірте поле status у TaskUpdateRequest' }));
+    onChanged();
+  };
+
+  return html`
+    <li className=${'task' + (done ? ' done' : '')}>
+      <input
+        type="checkbox"
+        className="check"
+        checked=${done}
+        disabled=${busy}
+        aria-label=${done ? `Повернути «${task.title}» в роботу` : `Позначити «${task.title}» виконаною`}
+        title=${done ? 'Повернути в роботу' : 'Позначити виконаною'}
+        onChange=${toggleDone}
+      />
+      <button className="task-title" aria-expanded=${open} onClick=${onToggle}>${task.title}</button>
+      <span className="badge">${STATUS[task.status] ?? task.status}</span>
+      ${task.due_date && html`<span className="meta">до ${fmtDate(task.due_date)}</span>`}
+      ${task.assignee_id && html`
+        <span className="meta">
+          виконавець: ${nameOf(task.assignee_id)}
+          ${ASSIGNMENT[task.assignment_state] ? `, ${ASSIGNMENT[task.assignment_state]}` : ''}
+        </span>
+      `}
+      ${open && html`<${TaskEditor} task=${task} onSaved=${onSaved} onCancel=${onToggle} api=${api} toast=${toast} />`}
+    </li>
+  `;
+}
+
+function TaskEditor({ task, onSaved, onCancel, api, toast }) {
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? '');
+  const [due, setDue] = useState(toLocalInput(task.due_date));
+  const [status, setStatus] = useState(task.status);
+
+  // якщо в задачі статус, якого немає в списку (наприклад, на перевірці), теж показуємо його
+  const statusOptions = EDITABLE_STATUSES.includes(task.status)
+    ? EDITABLE_STATUSES
+    : [task.status, ...EDITABLE_STATUSES];
+
+  const save = async (e) => {
+    e.preventDefault();
+    const body = {
+      title: title.trim(),
+      description: description.trim() || null,
+      due_date: fromLocalInput(due),
+    };
+    if (status !== task.status) body.status = status;
+    const res = await api('PATCH', `/api/tasks/tasks/${task.id}`, body);
+    if (!res.ok) return toast(explain(res));
+    onSaved();
+  };
+
+  return html`
+    <form className="task-edit" onSubmit=${save}>
+      <label>
+        Назва
+        <input required value=${title} onChange=${(e) => setTitle(e.target.value)} />
+      </label>
+      <label>
+        Опис
+        <textarea rows="3" value=${description} onChange=${(e) => setDescription(e.target.value)} />
+      </label>
+      <label>
+        Термін
+        <input type="datetime-local" value=${due} onChange=${(e) => setDue(e.target.value)} />
+      </label>
+      <label>
+        Статус
+        <select value=${status} onChange=${(e) => setStatus(e.target.value)}>
+          ${statusOptions.map((s) => html`<option key=${s} value=${s}>${STATUS[s] ?? s}</option>`)}
+        </select>
+      </label>
+      <div className="row">
+        <button className="btn primary">Зберегти</button>
+        <button className="btn quiet" type="button" onClick=${onCancel}>Скасувати</button>
+      </div>
+      <p className="muted small">Id задачі: <span className="mono">${task.id}</span></p>
+    </form>
+  `;
+}
+
+/* ---------------- sharing ---------------- */
+
+function SharePanel({ api, toast, active, accounts, list, nameOf, listName, onOpenList }) {
+  return html`
+    <aside className="panel">
+      <section>
+        <h2>Учасники</h2>
+        <${Members} api=${api} active=${active} list=${list} nameOf=${nameOf} />
+      </section>
+      <section>
+        <h2>Запросити до списку</h2>
+        <${InviteForm} api=${api} toast=${toast} active=${active} accounts=${accounts} list=${list} nameOf=${nameOf} />
+      </section>
+      <section>
+        <${MyInvites} api=${api} toast=${toast} active=${active} listName=${listName} onOpenList=${onOpenList} />
+      </section>
+    </aside>
+  `;
+}
+
+function Members({ api, active, list, nameOf }) {
+  const [members, setMembers] = useState(null);
+  const listId = list?.id;
+  const ownerId = list?.owner_id;
+
+  useEffect(() => {
+    if (!listId) return setMembers(null);
+    if (ownerId !== active) return setMembers('not-owner');
+    let cancelled = false;
+    setMembers('loading');
+    api('GET', `/api/collab/members?list_id=${listId}`).then((res) => {
+      if (!cancelled) setMembers(res.ok ? res.json : 'error');
+    });
+    return () => { cancelled = true; };
+  }, [api, listId, ownerId, active]);
+
+  if (!list) return html`<p className="muted small">Відкрийте список, щоб побачити учасників.</p>`;
+  if (members === 'not-owner') return html`<p className="muted small">Учасників бачить лише власник списку.</p>`;
+  if (members === 'error') return html`<p className="muted small">Не вдалося завантажити учасників.</p>`;
+  if (members === 'loading' || members === null) return html`<p className="muted small">Завантажуємо…</p>`;
+
+  return html`
+    <ul className="people">
+      ${members.map((m) => html`
+        <li key=${m.user_id} className="row between">
+          <span title=${m.user_id}>${nameOf(m.user_id)}</span>
+          <span className="muted small">${ROLE[m.role] ?? m.role}</span>
+        </li>
+      `)}
+    </ul>
+  `;
+}
+
+function InviteForm({ api, toast, active, accounts, list, nameOf }) {
+  const [pick, setPick] = useState('');
+  const [manual, setManual] = useState('');
+
+  if (!list) return html`<p className="muted small">Відкрийте свій список, щоб запросити до нього.</p>`;
+  if (list.owner_id !== active) return html`<p className="muted small">Запрошувати може лише власник списку.</p>`;
+
+  const others = Object.values(accounts).filter((a) => a.sub !== active);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const userId = (pick || manual).trim();
+    if (!userId) return toast('Оберіть користувача або вставте його id');
+    const res = await api('POST', '/api/collab/invites', { list_id: list.id, user_id: userId });
+    if (!res.ok) {
+      return toast(explain(res, {
+        403: 'Запрошувати може лише власник списку',
+        409: 'Цього користувача вже запрошено',
+      }));
+    }
+    setManual('');
+    toast(`Запрошення для ${nameOf(userId)} надіслано`);
+  };
+
+  return html`
+    <form className="stack" onSubmit=${submit}>
+      ${others.length
+        ? html`
+          <select aria-label="Кого запросити" value=${pick} onChange=${(e) => setPick(e.target.value)}>
+            <option value="">Інший користувач (за id)</option>
+            ${others.map((a) => html`<option key=${a.sub} value=${a.sub}>${a.username}</option>`)}
+          </select>
+        `
+        : html`<p className="muted small">Увійдіть другим акаунтом, щоб обрати його зі списку, або вставте id.</p>`}
+      ${!pick && html`
+        <input
+          placeholder="user id"
+          aria-label="Id користувача"
+          value=${manual}
+          onChange=${(e) => setManual(e.target.value)}
+        />
+      `}
+      <button className="btn">Запросити</button>
+    </form>
+  `;
+}
+
+function MyInvites({ api, toast, active, listName, onOpenList }) {
+  const [invites, setInvites] = useState([]);
+
+  const load = useCallback(async () => {
+    if (!active) return setInvites([]);
+    const res = await api('GET', '/api/collab/invites');
+    setInvites(res.ok ? res.json.filter((i) => i.status === 'pending') : []);
+  }, [api, active]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const accept = async (invite) => {
+    const res = await api('POST', `/api/collab/invites/${invite.id}/accept`);
+    if (!res.ok) return toast(explain(res, { 404: 'Запрошення вже недійсне' }));
+    await load();
+    onOpenList(res.json?.list_id ?? invite.list_id);
+  };
+
+  const decline = async (invite) => {
+    const res = await api('POST', `/api/collab/invites/${invite.id}/decline`);
+    if (!res.ok) return toast(explain(res, { 404: 'Запрошення вже недійсне' }));
+    await load();
+  };
+
+  return html`
+    <div className="row between">
+      <h2>Мої запрошення</h2>
+      <button className="btn quiet small" onClick=${load} disabled=${!active}>Оновити</button>
+    </div>
+    <ul className="people">
+      ${!active && html`<li className="muted small">Увійдіть, щоб побачити запрошення.</li>`}
+      ${active && !invites.length && html`<li className="muted small">Нових запрошень немає.</li>`}
+      ${invites.map((invite) => html`
+        <li key=${invite.id}>
+          <p>Список <strong title=${invite.list_id}>${listName(invite.list_id)}</strong></p>
+          <p className="muted small">${fmtDate(invite.created_at)}</p>
+          <div className="row" style=${{ marginTop: 4 }}>
+            <button className="btn primary small" onClick=${() => accept(invite)}>Прийняти</button>
+            <button className="btn small" onClick=${() => decline(invite)}>Відхилити</button>
+          </div>
+        </li>
+      `)}
+    </ul>
+  `;
+}
+
+/* ---------------- request log ---------------- */
+
+function RequestLog({ entries, onClear }) {
+  return html`
+    <section className="log">
+      <div className="log-head">
+        <h2>Запити</h2>
+        <div className="row">
+          <${BalanceControls} />
+          <button className="btn quiet" onClick=${onClear}>Очистити журнал</button>
+        </div>
+      </div>
+      <${BalanceResult} />
+      <div className="log-box">
+        ${!entries.length && html`
+          <p className="log-empty muted">Тут з’являться всі запити до API: статус, час та інстанс, який відповів.</p>
+        `}
+        ${entries.map((e) => html`
+          <details key=${e.id}>
+            <summary>
+              <span className="muted">${e.time}</span>
+              <span className="u">${e.user}</span>
+              <strong>${e.method}</strong>
+              <code title=${e.path}>${e.path}</code>
+              <span className=${'s' + String(e.status)[0]}>${e.status || 'мережа'}</span>
+              <span className="ms muted">${e.ms} мс</span>
+              <span className="inst" title=${e.instance}>${e.instance}</span>
+            </summary>
+            <div className="detail">
+              ${e.request !== undefined && html`
+                <p className="muted small">Запит</p>
+                <pre>${JSON.stringify(e.request, null, 2)}</pre>
+              `}
+              <p className="muted small">Відповідь</p>
+              <pre>${e.response || '(порожнє тіло)'}</pre>
+            </div>
+          </details>
+        `)}
+      </div>
+    </section>
+  `;
+}
+
+/* ---------------- load balancing ---------------- */
+
+// невеликий спільний стан між кнопками й результатом, без контексту
+const balance = { listeners: new Set(), result: null, running: false };
+const emitBalance = () => balance.listeners.forEach((fn) => fn({ ...balance }));
+
+function useBalance() {
+  const [state, setState] = useState({ ...balance });
+  useEffect(() => {
+    balance.listeners.add(setState);
+    return () => balance.listeners.delete(setState);
+  }, []);
+  return state;
+}
+
+async function runBalance(path, count) {
+  balance.running = true;
+  emitBalance();
+
+  const counts = {};
+  for (let i = 0; i < count; i++) {
+    let instance;
+    try {
+      const res = await fetch(path, { cache: 'no-store' });
+      instance = res.headers.get('x-instance') || `без заголовка (${res.status})`;
+    } catch {
+      instance = 'помилка мережі';
+    }
+    counts[instance] = (counts[instance] ?? 0) + 1;
+  }
+
+  balance.running = false;
+  balance.result = { path, count, entries: Object.entries(counts).sort((a, b) => b[1] - a[1]) };
+  emitBalance();
+}
+
+function BalanceControls() {
+  const { running } = useBalance();
+  const [path, setPath] = useState('/api/tasks/health');
+  const [count, setCount] = useState(20);
+
+  return html`
+    <select aria-label="Сервіс для перевірки балансування" value=${path} onChange=${(e) => setPath(e.target.value)}>
+      <option value="/api/tasks/health">task-service</option>
+      <option value="/api/collab/health">collab-service</option>
+    </select>
+    <input
+      type="number"
+      min="1"
+      max="200"
+      style=${{ width: 80 }}
+      aria-label="Кількість запитів"
+      value=${count}
+      onChange=${(e) => setCount(e.target.value)}
+    />
+    <button
+      className="btn"
+      disabled=${running}
+      onClick=${() => runBalance(path, Math.min(Math.max(parseInt(count, 10) || 20, 1), 200))}
+    >
+      ${running ? 'Надсилаємо…' : 'Перевірити балансування'}
+    </button>
+  `;
+}
+
+function BalanceResult() {
+  const { result } = useBalance();
+  if (!result) return null;
+  const max = Math.max(...result.entries.map(([, c]) => c));
+
+  return html`
+    <div className="lb">
+      <p>${result.count} запитів до ${result.path}, відповіло інстансів: ${result.entries.length}</p>
+      ${result.entries.map(([name, c]) => html`
+        <div key=${name} className="lb-row">
+          <span className="lb-name" title=${name}>${name}</span>
+          <div className="lb-track"><div className="lb-bar" style=${{ width: `${(c / max) * 100}%` }}></div></div>
+          <span>${c}</span>
+        </div>
+      `)}
+    </div>
+  `;
+}
+
+createRoot(document.getElementById('root')).render(html`<${App} />`);
+</script>
+</body>
+</html>

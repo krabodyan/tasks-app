@@ -17,6 +17,4 @@ CREATE TABLE invites (
     CHECK (status IN ('pending', 'accepted', 'declined'))
 );
 
-CREATE UNIQUE INDEX invites_one_pending_idx
-    ON invites (list_id, user_id)
-    WHERE status = 'pending';
+CREATE UNIQUE INDEX invites_one_pending_idx ON invites (list_id, user_id);

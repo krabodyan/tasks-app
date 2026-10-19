@@ -8,6 +8,7 @@ use infra::auth::JwtVerifier;
 
 use crate::domain::CollabRepository;
 
+mod access;
 mod dto;
 mod error;
 mod internal;
@@ -16,7 +17,7 @@ mod memberships;
 
 pub use error::Result;
 
-pub type CollabRepo = State<Arc<dyn CollabRepository>>;
+pub type Collab = State<Arc<dyn CollabRepository>>;
 
 #[derive(Clone)]
 pub struct AppState {

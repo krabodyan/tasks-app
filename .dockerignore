@@ -1,6 +1,7 @@
 /docker/
 /docs/
 /target/
+/ui/
 /.git/
 
 /.env

@@ -2,15 +2,11 @@ use contracts::Envelope;
 use contracts::events::TaskEventV1;
 use futures_util::StreamExt;
 use lapin::Channel;
-use lapin::options::{BasicAckOptions, BasicConsumeOptions, BasicNackOptions};
+use lapin::options::{
+	BasicAckOptions, BasicConsumeOptions, BasicNackOptions, BasicQosOptions,
+};
 use lapin::types::FieldTable;
 use tokio_util::sync::CancellationToken;
-
-const ACK: BasicAckOptions = BasicAckOptions { multiple: false };
-const NACK: BasicNackOptions = BasicNackOptions {
-	requeue: false,
-	multiple: false,
-};
 
 #[allow(clippy::unused_async)]
 async fn handle(data: &[u8]) -> anyhow::Result<()> {
@@ -25,6 +21,8 @@ pub async fn run_consumer(
 	ch: &Channel,
 	ct: CancellationToken,
 ) -> lapin::Result<()> {
+	ch.basic_qos(10, BasicQosOptions::default()).await?;
+
 	let mut consumer = ch
 		.basic_consume(
 			contracts::Q_NOTIFY_EVENTS.into(),
@@ -52,12 +50,12 @@ pub async fn run_consumer(
 
 				match handle(&delivery.data).await {
 					Ok(()) => {
-						delivery.ack(ACK).await?;
+						delivery.ack(BasicAckOptions::default()).await?;
 					}
 
 					Err(e) => {
 						tracing::error!(error = %e, "handler error");
-						delivery.nack(NACK).await?;
+						delivery.nack(BasicNackOptions::default()).await?;
 					}
 				}
 			}

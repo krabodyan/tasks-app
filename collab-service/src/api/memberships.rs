@@ -2,19 +2,16 @@ use axum::Json;
 use axum::extract::{Query, State};
 use infra::auth::Auth;
 
+use super::access::ensure_owner;
 use super::dto::membership::{MembersQuery, MembershipResponse};
-use super::error::ApiError;
-use super::{CollabRepo, Result};
+use super::{Collab, Result};
 
 pub async fn get_members(
 	Auth(user_id): Auth,
-	State(collab): CollabRepo,
+	State(collab): Collab,
 	Query(q): Query<MembersQuery>,
 ) -> Result<Json<Vec<MembershipResponse>>> {
-	if !collab.is_owner(q.list_id, user_id).await? {
-		return Err(ApiError::Forbidden);
-	}
-
+	ensure_owner(collab.as_ref(), q.list_id, user_id).await?;
 	Ok(Json(
 		collab
 			.members(q.list_id)

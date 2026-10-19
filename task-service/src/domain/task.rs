@@ -132,6 +132,7 @@ impl<T> From<Option<Option<T>>> for Change<T> {
 #[derive(Debug)]
 pub struct TaskPatch {
 	pub title: Option<String>,
+	pub status: Option<TaskStatus>,
 	pub description: Change<String>,
 	pub due_date: Change<DateTime<Utc>>,
 }
@@ -140,6 +141,10 @@ impl Task {
 	pub fn apply(&mut self, patch: TaskPatch) {
 		if let Some(title) = patch.title {
 			self.title = title;
+		}
+
+		if let Some(status) = patch.status {
+			self.status = status;
 		}
 
 		match patch.description {

@@ -1,7 +1,9 @@
 use anyhow::Result;
 use axum::Router;
+use axum::http::{HeaderName, HeaderValue};
 use tokio::net::TcpListener;
 use tower_http::LatencyUnit;
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
 use crate::config::HttpConfig;
@@ -30,7 +32,18 @@ pub async fn serve(config: HttpConfig, router: Router) -> Result<()> {
 			.on_eos(())
 	};
 
-	let app = router.layer(trace_layer);
+	let instance_layer = {
+		let instance = std::env::var("HOSTNAME").unwrap_or_else(|e| {
+			tracing::error!(error = %e, "HOSTNAME var error");
+			"local".into()
+		});
+		SetResponseHeaderLayer::overriding(
+			HeaderName::from_static("x-instance"),
+			HeaderValue::from_str(&instance)?,
+		)
+	};
+
+	let app = router.layer(trace_layer).layer(instance_layer);
 
 	axum::serve(listener, app)
 		.with_graceful_shutdown(exit_signal())

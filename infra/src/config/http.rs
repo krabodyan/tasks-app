@@ -3,7 +3,7 @@ use std::net::{Ipv4Addr, SocketAddrV4};
 use figment::{Error, Metadata, Profile, value};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HttpConfig {
 	pub host: Ipv4Addr,
 	pub port: u16,

@@ -5,7 +5,7 @@ use kernel::{ListId, TaskId, UserId};
 
 use super::access::ListAccess;
 use crate::domain::{
-	DomainError, Result, Task, TaskEventPublisher, TaskList, TaskPatch,
+	DomainError, Result, Task, TaskEventPublisher, TaskPatch,
 	TaskRepository,
 };
 
@@ -30,16 +30,10 @@ impl TaskService {
 		}
 	}
 
-	async fn ensure_access(
-		&self,
-		list_id: ListId,
-		user_id: UserId,
-	) -> Result<TaskList> {
-		self.access.ensure(list_id, user_id).await
-	}
-
 	pub async fn create(&self, user_id: UserId, task: &Task) -> Result<()> {
-		self.ensure_access(task.list_id(), user_id).await?;
+		self.access
+			.ensure_owner(task.list_id(), user_id)
+			.await?;
 
 		self.tasks.insert(task).await?;
 
@@ -59,7 +53,9 @@ impl TaskService {
 			return Err(DomainError::NotFound);
 		};
 
-		self.ensure_access(task.list_id(), user_id).await?;
+		self.access
+			.ensure_member(user_id, task.list_id())
+			.await?;
 
 		task.apply(patch);
 
@@ -78,7 +74,9 @@ impl TaskService {
 			.await?
 			.ok_or(DomainError::NotFound)?;
 
-		self.ensure_access(task.list_id(), user_id).await?;
+		self.access
+			.ensure_member(user_id, task.list_id())
+			.await?;
 
 		Ok(task)
 	}
@@ -88,7 +86,7 @@ impl TaskService {
 		user_id: UserId,
 		list_id: ListId,
 	) -> Result<Vec<Task>> {
-		self.ensure_access(list_id, user_id).await?;
+		self.access.ensure_member(user_id, list_id).await?;
 		self.tasks.find_by_list(list_id).await
 	}
 }

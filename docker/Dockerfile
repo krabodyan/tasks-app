@@ -1,4 +1,5 @@
 FROM lukemathwalker/cargo-chef:latest-rust-1.99-bookworm AS chef
+
 ENV CARGO_HOME=/usr/local/cargo
 WORKDIR /app
 
@@ -60,7 +61,6 @@ ENTRYPOINT [ "/usr/local/bin/collab-service" ]
 # ----------------------------------------------
 
 FROM runtime-base AS notification-service
-
 COPY --from=builder /app/target/debug/notification-service /usr/local/bin/
 
 ENTRYPOINT [ "/usr/local/bin/notification-service" ]
