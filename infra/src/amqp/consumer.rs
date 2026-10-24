@@ -1,5 +1,3 @@
-use contracts::Envelope;
-use contracts::events::TaskEventV1;
 use futures_util::StreamExt;
 use lapin::Channel;
 use lapin::options::{
@@ -8,25 +6,24 @@ use lapin::options::{
 use lapin::types::FieldTable;
 use tokio_util::sync::CancellationToken;
 
-#[allow(clippy::unused_async)]
-async fn handle(data: &[u8]) -> anyhow::Result<()> {
-	let env: Envelope<TaskEventV1> = serde_json::from_slice(data)?;
-
-	tracing::info!(?env, "received event");
-
-	Ok(())
+#[async_trait::async_trait]
+pub trait MessageHandler: Send + Sync {
+	async fn handle(&self, data: &[u8]) -> anyhow::Result<()>;
 }
 
-pub async fn run_consumer(
+pub async fn consume(
 	ch: &Channel,
+	queue: &str,
+	tag: &str,
 	ct: CancellationToken,
+	handler: &impl MessageHandler,
 ) -> lapin::Result<()> {
 	ch.basic_qos(10, BasicQosOptions::default()).await?;
 
 	let mut consumer = ch
 		.basic_consume(
-			contracts::Q_NOTIFY_EVENTS.into(),
-			"notification-service".into(),
+			queue.into(),
+			tag.into(),
 			BasicConsumeOptions {
 				no_ack: false,
 				..Default::default()
@@ -48,7 +45,7 @@ pub async fn run_consumer(
 
 				let delivery = delivery?;
 
-				match handle(&delivery.data).await {
+				match handler.handle(&delivery.data).await {
 					Ok(()) => {
 						delivery.ack(BasicAckOptions::default()).await?;
 					}

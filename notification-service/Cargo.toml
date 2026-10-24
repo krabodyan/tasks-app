@@ -6,13 +6,16 @@ edition.workspace = true
 [dependencies]
 uuid.workspace = true
 anyhow.workspace = true
+async-trait.workspace = true
 tracing.workspace = true
 chrono.workspace = true
 thiserror.workspace = true
 
 serde.workspace = true
+serde_json.workspace = true
 figment.workspace = true
 
+lapin.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 

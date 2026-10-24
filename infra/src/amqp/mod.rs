@@ -4,7 +4,7 @@ use lapin::options::{
 	BasicPublishOptions, ConfirmSelectOptions, ExchangeDeclareOptions,
 	QueueBindOptions, QueueDeclareOptions,
 };
-use lapin::types::FieldTable;
+use lapin::types::{AMQPValue, FieldTable};
 use lapin::{
 	BasicProperties, Channel, Connection, ConnectionProperties, ExchangeKind,
 };
@@ -14,7 +14,7 @@ use crate::config::AmqpConfig;
 
 mod consumer;
 
-pub use consumer::run_consumer;
+pub use consumer::{MessageHandler, consume};
 
 pub async fn connect(config: &AmqpConfig) -> lapin::Result<Connection> {
 	let props = ConnectionProperties::default()
@@ -32,7 +32,7 @@ pub async fn publisher_channel(conn: &Connection) -> lapin::Result<Channel> {
 	Ok(ch)
 }
 
-pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
+async fn declare_exchange(ch: &Channel) -> lapin::Result<()> {
 	ch.exchange_declare(
 		contracts::EXCHANGE.into(),
 		ExchangeKind::Topic,
@@ -44,13 +44,19 @@ pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
 	)
 	.await?;
 
+	let mut args = FieldTable::default();
+	args.insert(
+		"x-dead-letter-exchange".into(),
+		AMQPValue::LongString(contracts::EXCHANGE_DLX.into()),
+	);
+
 	ch.queue_declare(
 		contracts::Q_NOTIFY_EVENTS.into(),
 		QueueDeclareOptions {
 			durable: true,
 			..Default::default()
 		},
-		FieldTable::default(),
+		args,
 	)
 	.await?;
 
@@ -65,6 +71,46 @@ pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
 		.await?;
 	}
 
+	Ok(())
+}
+
+async fn declare_exchange_dlx(ch: &Channel) -> lapin::Result<()> {
+	ch.exchange_declare(
+		contracts::EXCHANGE_DLX.into(),
+		ExchangeKind::Topic,
+		ExchangeDeclareOptions {
+			durable: true,
+			..Default::default()
+		},
+		FieldTable::default(),
+	)
+	.await?;
+
+	ch.queue_declare(
+		contracts::Q_NOTIFY_EVENTS_DLQ.into(),
+		QueueDeclareOptions {
+			durable: true,
+			..Default::default()
+		},
+		FieldTable::default(),
+	)
+	.await?;
+
+	ch.queue_bind(
+		contracts::Q_NOTIFY_EVENTS_DLQ.into(),
+		contracts::EXCHANGE_DLX.into(),
+		"#".into(),
+		QueueBindOptions::default(),
+		FieldTable::default(),
+	)
+	.await?;
+
+	Ok(())
+}
+
+pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
+	declare_exchange(ch).await?;
+	declare_exchange_dlx(ch).await?;
 	Ok(())
 }
 

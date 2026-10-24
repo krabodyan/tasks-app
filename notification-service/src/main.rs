@@ -6,6 +6,7 @@ use tokio_util::sync::CancellationToken;
 use crate::config::ServiceConfig;
 
 mod config;
+mod handlers;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -21,26 +22,60 @@ async fn main() -> Result<()> {
 
 	let mut joinset = JoinSet::new();
 
+	let ch = amqp.create_channel().await?;
+	infra::amqp::declare_topology(&ch).await?;
+
 	joinset.spawn({
 		let ct = ct.clone();
-
-		let ch = infra::amqp::publisher_channel(&amqp).await?;
-		infra::amqp::declare_topology(&ch).await?;
+		let ch = ch.clone();
 
 		async move {
-			if let Err(e) = infra::amqp::run_consumer(&ch, ct).await {
+			let handler = handlers::EventHandler::default();
+
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_NOTIFY_EVENTS,
+				"notification-service",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
 				tracing::error!(error = %e, "consumer error");
 			}
+
+			tracing::info!("consumer finished");
+		}
+	});
+
+	joinset.spawn({
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		async move {
+			let handler = handlers::EventDlqHandler::default();
+
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_NOTIFY_EVENTS_DLQ,
+				"notification-service-dlq",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "dlq consumer error");
+			}
+
+			tracing::info!("dlq consumer finished");
 		}
 	});
 
 	tracing::info!("up");
 
 	tokio::select! {
-		() = exit_signal() => {
-			ct.cancel();
-		}
 		() = ct.cancelled() => {}
+		() = exit_signal() => ct.cancel(),
 	}
 
 	joinset.join_all().await;
