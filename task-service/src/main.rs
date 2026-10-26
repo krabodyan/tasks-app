@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::clients::CollabMemberships;
 use crate::config::ServiceConfig;
+use crate::handlers::AssignmentDlqHandler;
 use crate::persistence::{PgTaskListRepository, PgTaskRepository};
 use crate::service::{ListAccess, TaskListService, TaskService};
 
@@ -16,6 +17,7 @@ mod api;
 mod clients;
 mod config;
 mod domain;
+mod handlers;
 mod persistence;
 mod service;
 
@@ -43,6 +45,37 @@ async fn main() -> Result<()> {
 	let ct = CancellationToken::new();
 	let mut joinset = JoinSet::new();
 
+	let task_repo = Arc::new(PgTaskRepository::new(pg.clone()));
+	let list_repo = Arc::new(PgTaskListRepository::new(pg.clone()));
+	let memberships = Arc::new(CollabMemberships::new(collab));
+
+	let access = ListAccess::new(list_repo.clone(), memberships.clone());
+	let tasks = TaskService::new(access.clone(), task_repo.clone());
+	let lists = TaskListService::new(access.clone(), list_repo, memberships);
+
+	{
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		let handler = AssignmentDlqHandler::new(tasks.clone());
+
+		joinset.spawn(async move {
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_ASSIGNMENT_REQUESTS_DLQ,
+				"task-service-saga",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "saga task error");
+			}
+
+			tracing::info!("saga task shutdown");
+		});
+	}
+
 	{
 		let ct = ct.clone();
 		let ch = ch.clone();
@@ -63,21 +96,8 @@ async fn main() -> Result<()> {
 	{
 		let ct = ct.clone();
 
-		let task_repo = Arc::new(PgTaskRepository::new(pg.clone()));
-		let list_repo = Arc::new(PgTaskListRepository::new(pg.clone()));
-		let memberships = Arc::new(CollabMemberships::new(collab));
-
-		let access = ListAccess::new(list_repo.clone(), memberships.clone());
-
-		let tasks = TaskService::new(access.clone(), task_repo.clone());
-
-		let lists =
-			TaskListService::new(access.clone(), list_repo, memberships);
-
 		let auth = JwtVerifier::new(&auth).await?;
-
 		let state = api::AppState::new(auth, tasks, lists);
-
 		let router = api::router(state);
 
 		joinset.spawn(async move {

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use anyhow::ensure;
 use contracts::Envelope;
 use lapin::options::{
@@ -22,8 +24,10 @@ pub async fn connect(config: &AmqpConfig) -> lapin::Result<Connection> {
 		.configure_backoff(|builder| {
 			builder
 				.with_jitter()
-				.without_max_delay()
+				.with_factor(1.1)
 				.without_max_times()
+				.with_min_delay(Duration::from_secs(5))
+				.with_max_delay(Duration::from_secs(30))
 		});
 	Connection::connect(&config.url, props).await
 }
@@ -37,76 +41,116 @@ pub async fn publisher_channel(conn: &Connection) -> lapin::Result<Channel> {
 	Ok(ch)
 }
 
-async fn declare_exchange(ch: &Channel) -> lapin::Result<()> {
-	ch.exchange_declare(
-		contracts::EXCHANGE.into(),
-		ExchangeKind::Topic,
-		ExchangeDeclareOptions {
-			durable: true,
-			..Default::default()
-		},
-		FieldTable::default(),
-	)
-	.await?;
-
+fn dead_letter_args() -> FieldTable {
 	let mut args = FieldTable::default();
 	args.insert(
 		"x-dead-letter-exchange".into(),
 		AMQPValue::LongString(contracts::EXCHANGE_DLX.into()),
 	);
+	args
+}
 
+async fn declare_queue(
+	ch: &Channel,
+	queue: &str,
+	args: FieldTable,
+) -> lapin::Result<()> {
 	ch.queue_declare(
-		contracts::Q_NOTIFY_EVENTS.into(),
+		queue.into(),
 		QueueDeclareOptions {
 			durable: true,
 			..Default::default()
 		},
 		args,
 	)
-	.await?;
-
-	for rk in [contracts::BK_TASK_LIFECYCLE, contracts::BK_TASK_DATA] {
-		ch.queue_bind(
-			contracts::Q_NOTIFY_EVENTS.into(),
-			contracts::EXCHANGE.into(),
-			rk.into(),
-			QueueBindOptions::default(),
-			FieldTable::default(),
-		)
-		.await?;
-	}
-
-	Ok(())
+	.await
+	.map(|_| ())
 }
 
-async fn declare_exchange_dlx(ch: &Channel) -> lapin::Result<()> {
+async fn bind(
+	ch: &Channel,
+	queue: &str,
+	exchange: &str,
+	key: &str,
+) -> lapin::Result<()> {
+	ch.queue_bind(
+		queue.into(),
+		exchange.into(),
+		key.into(),
+		QueueBindOptions::default(),
+		FieldTable::default(),
+	)
+	.await
+}
+
+async fn declare_exchange(
+	ch: &Channel,
+	name: &str,
+	kind: ExchangeKind,
+) -> lapin::Result<()> {
 	ch.exchange_declare(
-		contracts::EXCHANGE_DLX.into(),
-		ExchangeKind::Topic,
+		name.into(),
+		kind,
 		ExchangeDeclareOptions {
 			durable: true,
 			..Default::default()
 		},
 		FieldTable::default(),
 	)
+	.await
+}
+
+async fn declare_main(ch: &Channel) -> lapin::Result<()> {
+	declare_exchange(ch, contracts::EXCHANGE, ExchangeKind::Topic).await?;
+
+	declare_queue(ch, contracts::Q_NOTIFY_EVENTS, dead_letter_args()).await?;
+
+	for key in [contracts::BK_TASK_LIFECYCLE, contracts::BK_TASK_DATA] {
+		bind(ch, contracts::Q_NOTIFY_EVENTS, contracts::EXCHANGE, key).await?;
+	}
+
+	declare_queue(ch, contracts::Q_ASSIGNMENT_REQUESTS, dead_letter_args())
+		.await?;
+
+	bind(
+		ch,
+		contracts::Q_ASSIGNMENT_REQUESTS,
+		contracts::EXCHANGE,
+		contracts::BK_TASK_ASSIGNMENT,
+	)
 	.await?;
 
-	ch.queue_declare(
-		contracts::Q_NOTIFY_EVENTS_DLQ.into(),
-		QueueDeclareOptions {
-			durable: true,
-			..Default::default()
-		},
+	Ok(())
+}
+
+async fn declare_dead_letter(ch: &Channel) -> lapin::Result<()> {
+	declare_exchange(ch, contracts::EXCHANGE_DLX, ExchangeKind::Topic).await?;
+
+	declare_queue(ch, contracts::Q_NOTIFY_EVENTS_DLQ, FieldTable::default())
+		.await?;
+
+	for key in [contracts::BK_TASK_LIFECYCLE, contracts::BK_TASK_DATA] {
+		bind(
+			ch,
+			contracts::Q_NOTIFY_EVENTS_DLQ,
+			contracts::EXCHANGE_DLX,
+			key,
+		)
+		.await?;
+	}
+
+	declare_queue(
+		ch,
+		contracts::Q_ASSIGNMENT_REQUESTS_DLQ,
 		FieldTable::default(),
 	)
 	.await?;
 
-	ch.queue_bind(
-		contracts::Q_NOTIFY_EVENTS_DLQ.into(),
-		contracts::EXCHANGE_DLX.into(),
-		"#".into(),
-		QueueBindOptions::default(),
-		FieldTable::default(),
+	bind(
+		ch,
+		contracts::Q_ASSIGNMENT_REQUESTS_DLQ,
+		contracts::EXCHANGE_DLX,
+		contracts::BK_TASK_ASSIGNMENT,
 	)
 	.await?;
 
@@ -114,8 +158,8 @@ async fn declare_exchange_dlx(ch: &Channel) -> lapin::Result<()> {
 }
 
 pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
-	declare_exchange(ch).await?;
-	declare_exchange_dlx(ch).await?;
+	declare_main(ch).await?;
+	declare_dead_letter(ch).await?;
 	Ok(())
 }
 

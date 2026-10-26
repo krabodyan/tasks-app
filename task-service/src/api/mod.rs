@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::extract::FromRef;
 use axum::response::IntoResponse;
-use axum::routing::{get, patch, post};
+use axum::routing::{delete, get, patch, post};
 use infra::auth::JwtVerifier;
 
 mod dto;
@@ -48,5 +48,7 @@ pub fn router(state: AppState) -> Router {
 		.route("/tasks", post(tasks::create_task))
 		.route("/tasks/{id}", get(tasks::get_task))
 		.route("/tasks/{id}", patch(tasks::update_task))
+		.route("/tasks/{id}/assign", patch(tasks::assign_task))
+		.route("/tasks/{id}/assign", delete(tasks::unassign_task))
 		.with_state(state)
 }

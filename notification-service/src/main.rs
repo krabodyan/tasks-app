@@ -19,7 +19,6 @@ async fn main() -> Result<()> {
 		.context("amqp connection failed")?;
 
 	let ct = CancellationToken::new();
-
 	let mut joinset = JoinSet::new();
 
 	let ch = amqp.create_channel().await?;
@@ -30,21 +29,21 @@ async fn main() -> Result<()> {
 		let ch = ch.clone();
 
 		async move {
-			let handler = handlers::EventHandler::default();
+			let handler = handlers::TaskEventHandler::default();
 
 			let future = infra::amqp::consume(
 				&ch,
 				contracts::Q_NOTIFY_EVENTS,
-				"notification-service",
+				"notification-service-task",
 				ct,
 				&handler,
 			);
 
 			if let Err(e) = future.await {
-				tracing::error!(error = %e, "consumer error");
+				tracing::error!(error = %e, "task consumer error");
 			}
 
-			tracing::info!("consumer finished");
+			tracing::info!("task consumer finished");
 		}
 	});
 
@@ -53,12 +52,12 @@ async fn main() -> Result<()> {
 		let ch = ch.clone();
 
 		async move {
-			let handler = handlers::EventDlqHandler::default();
+			let handler = handlers::TaskEventDlqHandler::default();
 
 			let future = infra::amqp::consume(
 				&ch,
 				contracts::Q_NOTIFY_EVENTS_DLQ,
-				"notification-service-dlq",
+				"notification-service-task-dlq",
 				ct,
 				&handler,
 			);
@@ -68,6 +67,29 @@ async fn main() -> Result<()> {
 			}
 
 			tracing::info!("dlq consumer finished");
+		}
+	});
+
+	joinset.spawn({
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		async move {
+			let handler = handlers::AssignEventHandler::default();
+
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_ASSIGNMENT_REQUESTS,
+				"notification-service-assign",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "assign consumer error");
+			}
+
+			tracing::info!("assign consumer finished");
 		}
 	});
 

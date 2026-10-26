@@ -15,9 +15,11 @@ CREATE TABLE tasks (
     due_date TIMESTAMPTZ,
 
     assignee_id UUID,
+    assigned_at TIMESTAMPTZ,
     assignment_state TEXT NOT NULL,
 
-    CHECK ((assignee_id IS NULL) = (assignment_state = 'none')),
+    CHECK (status IN ('todo', 'in_progress', 'done')),
     CHECK (assignment_state IN ('none', 'pending', 'confirmed')),
-    CHECK (status IN ('todo', 'in_progress', 'done'))
+    CHECK ((assignee_id IS NULL) = (assignment_state = 'none')),
+    CHECK ((assigned_at IS NULL) = (assignment_state = 'none'))
 );

@@ -1,5 +1,7 @@
-mod event;
-mod event_dlq;
+mod assign;
+mod task;
+mod task_dlq;
 
-pub use event::EventHandler;
-pub use event_dlq::EventDlqHandler;
+pub use assign::AssignEventHandler;
+pub use task::TaskEventHandler;
+pub use task_dlq::TaskEventDlqHandler;

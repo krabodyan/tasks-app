@@ -593,6 +593,7 @@ function App() {
         api=${api}
         toast=${toast}
         nameOf=${nameOf}
+        accounts=${store.accounts}
       />
       <${SharePanel}
         api=${api}
@@ -792,7 +793,7 @@ function Sidebar({ active, lists, selectedId, onOpen, onForget, onCreate }) {
 
 /* ---------------- board ---------------- */
 
-function Board({ active, selectedId, current, api, toast, nameOf }) {
+function Board({ active, selectedId, current, api, toast, nameOf, accounts }) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
   const [openTask, setOpenTask] = useState(null);
@@ -866,6 +867,7 @@ function Board({ active, selectedId, current, api, toast, nameOf }) {
               api=${api}
               toast=${toast}
               nameOf=${nameOf}
+              accounts=${accounts}
             />
           `)}
           ${!tasks.length && html`<li className="task muted">Задач поки немає.</li>`}
@@ -875,7 +877,7 @@ function Board({ active, selectedId, current, api, toast, nameOf }) {
   `;
 }
 
-function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf }) {
+function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf, accounts }) {
   const [busy, setBusy] = useState(false);
   const done = task.status === 'done';
 
@@ -908,7 +910,62 @@ function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf 
         </span>
       `}
       ${open && html`<${TaskEditor} task=${task} onSaved=${onSaved} onCancel=${onToggle} api=${api} toast=${toast} />`}
+      ${open && html`<${AssignControl} task=${task} accounts=${accounts} onChanged=${onChanged} api=${api} toast=${toast} nameOf=${nameOf} />`}
     </li>
+  `;
+}
+
+function AssignControl({ task, accounts, onChanged, api, toast, nameOf }) {
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const assigned = task.assignment_state !== 'none';
+  const candidates = Object.values(accounts);
+
+  const assign = async (e) => {
+    e.preventDefault();
+    if (!pick) return toast('Оберіть виконавця');
+    setBusy(true);
+    const res = await api('PATCH', `/api/tasks/tasks/${task.id}/assign`, { assignee_id: pick });
+    setBusy(false);
+    if (!res.ok) return toast(explain(res, { 409: 'Виконавця вже призначено' }));
+    setPick('');
+    onChanged();
+  };
+
+  const unassign = async () => {
+    setBusy(true);
+    const res = await api('DELETE', `/api/tasks/tasks/${task.id}/assign`);
+    setBusy(false);
+    if (!res.ok) return toast(explain(res));
+    onChanged();
+  };
+
+  if (assigned) {
+    return html`
+      <div className="task-edit">
+        <p className="small">
+          Виконавець: ${nameOf(task.assignee_id)}${ASSIGNMENT[task.assignment_state] ? `, ${ASSIGNMENT[task.assignment_state]}` : ''}
+        </p>
+        <div className="row">
+          <button className="btn quiet" type="button" disabled=${busy} onClick=${unassign}>Зняти виконавця</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return html`
+    <form className="task-edit" onSubmit=${assign}>
+      <label>
+        Виконавець
+        <select value=${pick} onChange=${(e) => setPick(e.target.value)}>
+          <option value="">Оберіть користувача</option>
+          ${candidates.map((a) => html`<option key=${a.sub} value=${a.sub}>${a.username}</option>`)}
+        </select>
+      </label>
+      <div className="row">
+        <button className="btn" disabled=${busy}>Призначити</button>
+      </div>
+    </form>
   `;
 }
 

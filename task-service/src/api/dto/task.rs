@@ -80,3 +80,8 @@ impl From<&Task> for TaskResponse {
 		}
 	}
 }
+
+#[derive(Debug, Deserialize)]
+pub struct TaskAssignRequest {
+	pub assignee_id: UserId,
+}

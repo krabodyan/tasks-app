@@ -89,7 +89,8 @@ impl TaskRepository for PgTaskRepository {
 			status = $4,
 			due_date = $5,
 			assignee_id = $6,
-			assignment_state = $7
+			assigned_at = $7,
+			assignment_state = $8
 		 	WHERE id = $1
 		 	",
 		)
@@ -99,6 +100,7 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.status())
 		.bind(task.due_date())
 		.bind(task.assignee_id())
+		.bind(task.assigned_at())
 		.bind(task.assignment_state())
 		.execute(&mut *tx)
 		.await?;

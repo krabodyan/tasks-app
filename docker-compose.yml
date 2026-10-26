@@ -5,6 +5,12 @@ volumes:
   pgdata-kc:
 
 
+x-common-health: &common-health
+  retries: 3
+  interval: 30s
+  start_period: 10s
+  start_interval: 3s
+
 x-common-postgres: &common-postgres
   stop_signal: SIGINT
   stop_grace_period: 10s
@@ -15,9 +21,8 @@ x-common-postgres: &common-postgres
         "CMD-SHELL",
         "pg_isready -h 127.0.0.1 -p 5432 -U $${POSTGRES_USER} -d $${POSTGRES_DB} || exit 1"
       ]
-    interval: 10s
-    timeout: 3s
-    retries: 10
+    interval: 30s
+    retries: 3
     start_period: 2s
 
 services:
@@ -82,8 +87,8 @@ services:
         - >-
           exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200'
 
-      interval: 10s
-      retries: 20
+      interval: 20s
+      retries: 3
       start_period: 60s
 
     labels:
@@ -142,8 +147,7 @@ services:
 
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
-      interval: 10s
-      retries: 20
+      <<: *common-health
 
   # --------------------------------------
 
@@ -190,8 +194,7 @@ services:
           "--fail",
           "http://127.0.0.1:8080/health"
         ]
-      interval: 3s
-      retries: 20
+      <<: *common-health
 
     environment:
       - TASKFLOW_COLLAB__URL=http://collab-service:8080
@@ -238,8 +241,7 @@ services:
           "--fail",
           "http://127.0.0.1:8080/health"
         ]
-      interval: 3s
-      retries: 20
+      <<: *common-health
 
     environment:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/collab

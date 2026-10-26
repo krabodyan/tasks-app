@@ -70,4 +70,45 @@ impl TaskService {
 		self.access.ensure_member(user_id, list_id).await?;
 		self.tasks.find_by_list(list_id).await
 	}
+
+	pub async fn assign(
+		&self,
+		user_id: UserId,
+		task_id: TaskId,
+		assignee_id: UserId,
+	) -> Result<()> {
+		let mut task = self.get(user_id, task_id).await?;
+
+		task.assign(assignee_id)?;
+
+		self.tasks.update(&mut task).await?;
+
+		Ok(())
+	}
+
+	pub async fn unassign(
+		&self,
+		user_id: UserId,
+		task_id: TaskId,
+	) -> Result<()> {
+		let mut task = self.get(user_id, task_id).await?;
+
+		task.unassign();
+
+		self.tasks.update(&mut task).await?;
+
+		Ok(())
+	}
+
+	pub async fn compensate_assignment(&self, id: TaskId) -> Result<()> {
+		let Some(mut task) = self.tasks.find_by_id(id).await? else {
+			return Err(DomainError::NotFound);
+		};
+
+		task.unassign();
+
+		self.tasks.update(&mut task).await?;
+
+		Ok(())
+	}
 }

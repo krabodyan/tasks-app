@@ -22,8 +22,8 @@ impl OutboxRelay {
 		Self {
 			pool,
 			ch,
-			batch: 3,
-			poll: Duration::from_secs(5),
+			batch: 10,
+			poll: Duration::from_secs(1),
 		}
 	}
 

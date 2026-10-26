@@ -3,6 +3,9 @@ use contracts::events::TaskEventV1;
 use kernel::{ListId, TaskId, UserId};
 use serde::{Deserialize, Serialize};
 
+use super::DomainError;
+use crate::domain::Result;
+
 #[derive(
 	Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type,
 )]
@@ -37,6 +40,7 @@ pub struct Task {
 	due_date: Option<DateTime<Utc>>,
 
 	assignee_id: Option<UserId>,
+	assigned_at: Option<DateTime<Utc>>,
 	assignment_state: AssignmentState,
 
 	#[sqlx(skip)]
@@ -64,6 +68,7 @@ impl Task {
 			due_date,
 
 			assignee_id: None,
+			assigned_at: None,
 			assignment_state: AssignmentState::None,
 
 			events: vec![TaskEventV1::Created { task_id: id }],
@@ -106,6 +111,11 @@ impl Task {
 	}
 
 	#[must_use]
+	pub fn assigned_at(&self) -> Option<DateTime<Utc>> {
+		self.assigned_at
+	}
+
+	#[must_use]
 	pub fn assignment_state(&self) -> AssignmentState {
 		self.assignment_state
 	}
@@ -137,6 +147,34 @@ pub struct TaskPatch {
 }
 
 impl Task {
+	pub fn assign(&mut self, user_id: UserId) -> Result<()> {
+		if self.assignment_state != AssignmentState::None {
+			return Err(DomainError::AlreadyExists);
+		}
+
+		let event = TaskEventV1::AssignmentRequested { task_id: self.id() };
+		self.events.push(event);
+
+		self.assignee_id = Some(user_id);
+		self.assigned_at = Some(Utc::now());
+		self.assignment_state = AssignmentState::Pending;
+
+		Ok(())
+	}
+
+	pub fn unassign(&mut self) {
+		if self.assignment_state == AssignmentState::None {
+			return;
+		}
+
+		let event = TaskEventV1::AssignmentReverted { task_id: self.id() };
+		self.events.push(event);
+
+		self.assignee_id = None;
+		self.assigned_at = None;
+		self.assignment_state = AssignmentState::None;
+	}
+
 	pub fn apply(&mut self, patch: TaskPatch) {
 		let event = TaskEventV1::Updated { task_id: self.id() };
 		self.events.push(event);

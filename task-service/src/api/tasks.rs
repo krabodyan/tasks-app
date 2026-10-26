@@ -7,6 +7,7 @@ use kernel::{ListId, TaskId};
 use super::dto::task::{
 	TaskCreateRequest, TaskCreateResponse, TaskResponse, TaskUpdateRequest,
 };
+use crate::api::dto::task::TaskAssignRequest;
 use crate::api::error::Result;
 use crate::service::TaskService;
 
@@ -57,4 +58,23 @@ pub async fn find_by_list(
 			.map(TaskResponse::from)
 			.collect(),
 	))
+}
+
+pub async fn assign_task(
+	Auth(user_id): Auth,
+	State(tasks): State<TaskService>,
+	Path(task_id): Path<TaskId>,
+	Json(req): Json<TaskAssignRequest>,
+) -> Result<StatusCode> {
+	tasks.assign(user_id, task_id, req.assignee_id).await?;
+	Ok(StatusCode::OK)
+}
+
+pub async fn unassign_task(
+	Auth(user_id): Auth,
+	State(tasks): State<TaskService>,
+	Path(task_id): Path<TaskId>,
+) -> Result<StatusCode> {
+	tasks.unassign(user_id, task_id).await?;
+	Ok(StatusCode::OK)
 }
