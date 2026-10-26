@@ -1,7 +1,7 @@
 use kernel::TaskId;
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum TaskEventV1 {
 	Created { task_id: TaskId },

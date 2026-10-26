@@ -19,7 +19,12 @@ pub use consumer::{MessageHandler, consume};
 pub async fn connect(config: &AmqpConfig) -> lapin::Result<Connection> {
 	let props = ConnectionProperties::default()
 		.enable_auto_recover()
-		.configure_backoff(|builder| builder.with_max_times(3));
+		.configure_backoff(|builder| {
+			builder
+				.with_jitter()
+				.without_max_delay()
+				.without_max_times()
+		});
 	Connection::connect(&config.url, props).await
 }
 
@@ -114,6 +119,16 @@ pub async fn declare_topology(ch: &Channel) -> lapin::Result<()> {
 	Ok(())
 }
 
+pub async fn channel_close(ch: &Channel) {
+	tracing::debug!("closing amqp channel...");
+
+	if let Err(err) = ch.close(200, "shutdown".into()).await {
+		tracing::error!("failed to close amqp channel: {err}");
+	} else {
+		tracing::debug!("amqp channel closed");
+	}
+}
+
 pub async fn close(conn: &Connection) {
 	tracing::debug!("shutting down amqp...");
 
@@ -131,12 +146,22 @@ pub async fn publish<T: Serialize>(
 ) -> anyhow::Result<()> {
 	let payload = serde_json::to_vec(env)?;
 
+	publish_raw(ch, rk, &payload).await?;
+
+	Ok(())
+}
+
+pub async fn publish_raw(
+	ch: &Channel,
+	rk: &str,
+	payload: &[u8],
+) -> anyhow::Result<()> {
 	let confirm = ch
 		.basic_publish(
 			contracts::EXCHANGE.into(),
 			rk.into(),
 			BasicPublishOptions::default(),
-			&payload,
+			payload,
 			BasicProperties::default()
 				.with_delivery_mode(2)
 				.with_content_type("application/json".into()),

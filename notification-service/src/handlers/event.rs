@@ -15,7 +15,7 @@ impl MessageHandler for EventHandler {
 
 		tracing::info!(?env, "received event");
 
-		anyhow::bail!("some error");
+		// anyhow::bail!("some error");
 
 		Ok(())
 	}

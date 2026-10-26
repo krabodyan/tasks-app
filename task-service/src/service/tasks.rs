@@ -1,44 +1,28 @@
 use std::sync::Arc;
 
-use contracts::events::TaskEventV1;
 use kernel::{ListId, TaskId, UserId};
 
 use super::access::ListAccess;
-use crate::domain::{
-	DomainError, Result, Task, TaskEventPublisher, TaskPatch,
-	TaskRepository,
-};
+use crate::domain::{DomainError, Result, Task, TaskPatch, TaskRepository};
 
 #[derive(Clone)]
 pub struct TaskService {
 	access: ListAccess,
 	tasks: Arc<dyn TaskRepository>,
-	events: Arc<dyn TaskEventPublisher>,
 }
 
 impl TaskService {
 	#[must_use]
-	pub fn new(
-		access: ListAccess,
-		tasks: Arc<dyn TaskRepository>,
-		events: Arc<dyn TaskEventPublisher>,
-	) -> Self {
-		Self {
-			access,
-			tasks,
-			events,
-		}
+	pub fn new(access: ListAccess, tasks: Arc<dyn TaskRepository>) -> Self {
+		Self { access, tasks }
 	}
 
-	pub async fn create(&self, user_id: UserId, task: &Task) -> Result<()> {
+	pub async fn create(&self, user_id: UserId, task: &mut Task) -> Result<()> {
 		self.access
 			.ensure_owner(task.list_id(), user_id)
 			.await?;
 
 		self.tasks.insert(task).await?;
-
-		let event = TaskEventV1::Created { task_id: task.id() };
-		self.events.publish(event).await?;
 
 		Ok(())
 	}
@@ -59,10 +43,7 @@ impl TaskService {
 
 		task.apply(patch);
 
-		self.tasks.update(&task).await?;
-
-		let event = TaskEventV1::Updated { task_id: task.id() };
-		self.events.publish(event).await?;
+		self.tasks.update(&mut task).await?;
 
 		Ok(())
 	}

@@ -5,8 +5,8 @@ use crate::domain::{Result, Task, TaskList};
 
 #[async_trait]
 pub trait TaskRepository: Send + Sync {
-	async fn insert(&self, task: &Task) -> Result<()>;
-	async fn update(&self, task: &Task) -> Result<()>;
+	async fn insert(&self, task: &mut Task) -> Result<()>;
+	async fn update(&self, task: &mut Task) -> Result<()>;
 	async fn find_by_id(&self, id: TaskId) -> Result<Option<Task>>;
 	async fn find_by_list(&self, list_id: ListId) -> Result<Vec<Task>>;
 }

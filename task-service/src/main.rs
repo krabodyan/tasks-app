@@ -2,10 +2,13 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use infra::auth::JwtVerifier;
+use infra::outbox::OutboxRelay;
+use infra::signal::exit_signal;
+use tokio::task::JoinSet;
+use tokio_util::sync::CancellationToken;
 
 use crate::clients::CollabMemberships;
 use crate::config::ServiceConfig;
-use crate::messaging::AmqpTaskEventPublisher;
 use crate::persistence::{PgTaskListRepository, PgTaskRepository};
 use crate::service::{ListAccess, TaskListService, TaskService};
 
@@ -13,7 +16,6 @@ mod api;
 mod clients;
 mod config;
 mod domain;
-mod messaging;
 mod persistence;
 mod service;
 
@@ -35,12 +37,31 @@ async fn main() -> Result<()> {
 
 	let pg = infra::pg::connect_and_migrate(&pg).await?;
 
-	let router = {
-		let events = {
-			let ch = infra::amqp::publisher_channel(&amqp).await?;
-			infra::amqp::declare_topology(&ch).await?;
-			Arc::new(AmqpTaskEventPublisher::new(ch))
-		};
+	let ch = infra::amqp::publisher_channel(&amqp).await?;
+	infra::amqp::declare_topology(&ch).await?;
+
+	let ct = CancellationToken::new();
+	let mut joinset = JoinSet::new();
+
+	{
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		let relay = OutboxRelay::new(pg.clone(), ch);
+
+		joinset.spawn(async move {
+			let future = relay.run(ct);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "outbox relay error");
+			}
+
+			tracing::info!("outbox relay shutdown");
+		});
+	};
+
+	{
+		let ct = ct.clone();
 
 		let task_repo = Arc::new(PgTaskRepository::new(pg.clone()));
 		let list_repo = Arc::new(PgTaskListRepository::new(pg.clone()));
@@ -48,8 +69,7 @@ async fn main() -> Result<()> {
 
 		let access = ListAccess::new(list_repo.clone(), memberships.clone());
 
-		let tasks =
-			TaskService::new(access.clone(), task_repo.clone(), events.clone());
+		let tasks = TaskService::new(access.clone(), task_repo.clone());
 
 		let lists =
 			TaskListService::new(access.clone(), list_repo, memberships);
@@ -58,11 +78,25 @@ async fn main() -> Result<()> {
 
 		let state = api::AppState::new(auth, tasks, lists);
 
-		api::router(state)
+		let router = api::router(state);
+
+		joinset.spawn(async move {
+			let future = infra::http::serve(http, router, ct);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "http error");
+			}
+		});
 	};
 
-	infra::http::serve(http, router).await?;
+	tokio::select! {
+		() = ct.cancelled() => {}
+		() = exit_signal() => ct.cancel(),
+	}
 
+	joinset.join_all().await;
+
+	infra::amqp::channel_close(&ch).await;
 	infra::amqp::close(&amqp).await;
 	infra::pg::close(&pg).await;
 

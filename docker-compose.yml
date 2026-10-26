@@ -82,7 +82,7 @@ services:
         - >-
           exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200'
 
-      interval: 3s
+      interval: 10s
       retries: 20
       start_period: 60s
 
@@ -142,7 +142,7 @@ services:
 
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
-      interval: 3s
+      interval: 10s
       retries: 20
 
   # --------------------------------------
@@ -210,7 +210,7 @@ services:
       - traefik.http.middlewares.task-strip.stripprefix.prefixes=/api/tasks
       - traefik.http.services.task.loadbalancer.server.port=8080
       - traefik.http.services.task.loadbalancer.healthcheck.path=/health
-      - traefik.http.services.task.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.task.loadbalancer.healthcheck.interval=30s
 
   # --------------------------------------
 
@@ -257,7 +257,7 @@ services:
       - traefik.http.middlewares.collab-strip.stripprefix.prefixes=/api/collab
       - traefik.http.services.collab.loadbalancer.server.port=8080
       - traefik.http.services.collab.loadbalancer.healthcheck.path=/health
-      - traefik.http.services.collab.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.collab.loadbalancer.healthcheck.interval=30s
 
   # --------------------------------------
 

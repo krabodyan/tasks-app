@@ -1,4 +1,6 @@
 use async_trait::async_trait;
+use contracts::Envelope;
+use contracts::events::TaskEventV1;
 use kernel::{ListId, TaskId};
 use sqlx::PgPool;
 
@@ -16,9 +18,31 @@ impl PgTaskRepository {
 	}
 }
 
+async fn write_outbox(
+	tx: &mut sqlx::PgTransaction<'_>,
+	events: &[TaskEventV1],
+) -> Result<()> {
+	for event in events {
+		let env = Envelope::new(event.task_id().into(), event);
+		let payload = serde_json::to_value(&env)?;
+
+		sqlx::query(
+			"INSERT INTO outbox (id, routing_key, payload) VALUES ($1, $2, $3)",
+		)
+		.bind(env.id())
+		.bind(event.routing_key())
+		.bind(payload)
+		.execute(&mut **tx)
+		.await?;
+	}
+	Ok(())
+}
+
 #[async_trait]
 impl TaskRepository for PgTaskRepository {
-	async fn insert(&self, task: &Task) -> Result<()> {
+	async fn insert(&self, task: &mut Task) -> Result<()> {
+		let mut tx = self.pool.begin().await?;
+
 		sqlx::query(
 			"
 			INSERT INTO tasks
@@ -35,7 +59,7 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.due_date())
 		.bind(task.assignee_id())
 		.bind(task.assignment_state())
-		.execute(&self.pool)
+		.execute(&mut *tx)
 		.await
 		.map_err(|err| match err {
 			sqlx::Error::Database(e) if e.is_foreign_key_violation() => {
@@ -47,10 +71,16 @@ impl TaskRepository for PgTaskRepository {
 			other => other.into()
 		})?;
 
+		write_outbox(&mut tx, &task.take_events()).await?;
+
+		tx.commit().await?;
+
 		Ok(())
 	}
 
-	async fn update(&self, task: &Task) -> Result<()> {
+	async fn update(&self, task: &mut Task) -> Result<()> {
+		let mut tx = self.pool.begin().await?;
+
 		let res = sqlx::query(
 			"
 			UPDATE tasks SET
@@ -70,12 +100,16 @@ impl TaskRepository for PgTaskRepository {
 		.bind(task.due_date())
 		.bind(task.assignee_id())
 		.bind(task.assignment_state())
-		.execute(&self.pool)
+		.execute(&mut *tx)
 		.await?;
 
 		if res.rows_affected() == 0 {
 			return Err(DomainError::NotFound);
 		}
+
+		write_outbox(&mut tx, &task.take_events()).await?;
+
+		tx.commit().await?;
 
 		Ok(())
 	}

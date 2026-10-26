@@ -80,6 +80,7 @@ async fn main() -> Result<()> {
 
 	joinset.join_all().await;
 
+	infra::amqp::channel_close(&ch).await;
 	infra::amqp::close(&amqp).await;
 
 	tracing::debug!("shutdown");

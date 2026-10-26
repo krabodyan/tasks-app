@@ -70,6 +70,7 @@ features = [
   "runtime-tokio",
   "tls-none",
   "uuid",
+  "json",
   "chrono",
   "derive",
   "migrate",

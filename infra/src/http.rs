@@ -2,14 +2,18 @@ use anyhow::Result;
 use axum::Router;
 use axum::http::{HeaderName, HeaderValue};
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 use tower_http::LatencyUnit;
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
 use crate::config::HttpConfig;
-use crate::signal::exit_signal;
 
-pub async fn serve(config: HttpConfig, router: Router) -> Result<()> {
+pub async fn serve(
+	config: HttpConfig,
+	router: Router,
+	ct: CancellationToken,
+) -> Result<()> {
 	let addr = config.addr();
 
 	tracing::info!("listening on: {addr}");
@@ -46,7 +50,7 @@ pub async fn serve(config: HttpConfig, router: Router) -> Result<()> {
 	let app = router.layer(trace_layer).layer(instance_layer);
 
 	axum::serve(listener, app)
-		.with_graceful_shutdown(exit_signal())
+		.with_graceful_shutdown(ct.cancelled_owned())
 		.into_future()
 		.await?;
 

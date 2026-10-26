@@ -4,8 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+uuid.workspace = true
 anyhow.workspace = true
-async-trait.workspace = true
 tracing.workspace = true
 
 serde.workspace = true
@@ -16,6 +16,7 @@ figment.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 futures-util.workspace = true
+async-trait.workspace = true
 
 sqlx.workspace = true
 lapin.workspace = true

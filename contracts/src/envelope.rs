@@ -25,6 +25,11 @@ impl<T> Envelope<T> {
 	}
 
 	#[must_use]
+	pub fn id(&self) -> Uuid {
+		self.event_id
+	}
+
+	#[must_use]
 	pub fn with_traceparent(mut self, traceparent: String) -> Self {
 		self.traceparent = Some(traceparent);
 		self

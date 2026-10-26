@@ -15,9 +15,9 @@ pub async fn create_task(
 	State(tasks): State<TaskService>,
 	Json(req): Json<TaskCreateRequest>,
 ) -> Result<(StatusCode, Json<TaskCreateResponse>)> {
-	let task = req.into();
+	let mut task = req.into();
 
-	tasks.create(user_id, &task).await?;
+	tasks.create(user_id, &mut task).await?;
 
 	Ok((StatusCode::CREATED, Json(TaskCreateResponse::from(&task))))
 }

@@ -22,9 +22,9 @@ impl From<DomainError> for ApiError {
 
 			other @ DomainError::Upstream(_) => Self::Upstream(other),
 
-			other @ (DomainError::Database(_) | DomainError::Publish(_)) => {
-				Self::Internal(other)
-			}
+			other @ (DomainError::Database(_) |
+			DomainError::Publish(_) |
+			DomainError::Json(_)) => Self::Internal(other),
 		}
 	}
 }

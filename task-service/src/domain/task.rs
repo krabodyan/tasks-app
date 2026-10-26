@@ -1,4 +1,5 @@
 use chrono::prelude::{DateTime, Utc};
+use contracts::events::TaskEventV1;
 use kernel::{ListId, TaskId, UserId};
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +38,9 @@ pub struct Task {
 
 	assignee_id: Option<UserId>,
 	assignment_state: AssignmentState,
+
+	#[sqlx(skip)]
+	events: Vec<TaskEventV1>,
 }
 
 impl Task {
@@ -47,15 +51,22 @@ impl Task {
 		description: Option<String>,
 		due_date: Option<DateTime<Utc>>,
 	) -> Self {
+		let id = TaskId::new();
+
 		Self {
-			id: TaskId::new(),
+			id,
 			list_id,
+
 			title,
 			description,
+
 			status: TaskStatus::Todo,
 			due_date,
+
 			assignee_id: None,
 			assignment_state: AssignmentState::None,
+
+			events: vec![TaskEventV1::Created { task_id: id }],
 		}
 	}
 
@@ -98,18 +109,6 @@ impl Task {
 	pub fn assignment_state(&self) -> AssignmentState {
 		self.assignment_state
 	}
-
-	pub fn set_title(&mut self, title: String) {
-		self.title = title;
-	}
-
-	pub fn set_description(&mut self, description: Option<String>) {
-		self.description = description;
-	}
-
-	pub fn set_due_date(&mut self, due_date: Option<DateTime<Utc>>) {
-		self.due_date = due_date;
-	}
 }
 
 #[derive(Debug)]
@@ -139,6 +138,9 @@ pub struct TaskPatch {
 
 impl Task {
 	pub fn apply(&mut self, patch: TaskPatch) {
+		let event = TaskEventV1::Updated { task_id: self.id() };
+		self.events.push(event);
+
 		if let Some(title) = patch.title {
 			self.title = title;
 		}
@@ -158,5 +160,10 @@ impl Task {
 			Change::Clear => self.due_date = None,
 			Change::Set(d) => self.due_date = Some(d),
 		}
+	}
+
+	#[must_use]
+	pub fn take_events(&mut self) -> Vec<TaskEventV1> {
+		std::mem::take(&mut self.events)
 	}
 }

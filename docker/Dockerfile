@@ -1,4 +1,4 @@
-FROM lukemathwalker/cargo-chef:latest-rust-1.99-bookworm AS chef
+FROM docker.io/lukemathwalker/cargo-chef:latest-rust-1.99-bookworm@sha256:b75e76d787d5e11dabafa95eecc9fa1b50c38d5e03a38efb99cacb4e02125a76 AS chef
 
 ENV CARGO_HOME=/usr/local/cargo
 WORKDIR /app
