@@ -36,6 +36,15 @@ pub async fn update_task(
 	Ok(StatusCode::OK)
 }
 
+pub async fn delete_task(
+	Auth(user_id): Auth,
+	State(tasks): State<TaskService>,
+	Path(task_id): Path<TaskId>,
+) -> Result<StatusCode> {
+	tasks.delete(user_id, task_id).await?;
+	Ok(StatusCode::OK)
+}
+
 pub async fn get_task(
 	Auth(user_id): Auth,
 	State(tasks): State<TaskService>,

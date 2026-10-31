@@ -78,6 +78,30 @@ impl TaskRepository for PgTaskRepository {
 		Ok(())
 	}
 
+	async fn delete(&self, task: &mut Task) -> Result<()> {
+		let mut tx = self.pool.begin().await?;
+
+		let res = sqlx::query(
+			"
+			DELETE from tasks
+			WHERE id = $1
+			",
+		)
+		.bind(task.id())
+		.execute(&mut *tx)
+		.await?;
+
+		if res.rows_affected() == 0 {
+			return Err(DomainError::NotFound);
+		}
+
+		write_outbox(&mut tx, &task.take_events()).await?;
+
+		tx.commit().await?;
+
+		Ok(())
+	}
+
 	async fn update(&self, task: &mut Task) -> Result<()> {
 		let mut tx = self.pool.begin().await?;
 

@@ -1,4 +1,4 @@
-use anyhow::{Result, bail};
+use anyhow::Result;
 use contracts::Envelope;
 use contracts::events::TaskEventV1;
 use infra::amqp::MessageHandler;
@@ -23,9 +23,8 @@ impl MessageHandler for AssignEventHandler {
 		);
 
 		match env.payload {
-			TaskEventV1::AssignmentRequested { task_id: _ } => {
-				bail!("assign request error");
-				// tracing::info!("task {task_id} assign requested");
+			TaskEventV1::AssignmentRequested { task_id } => {
+				tracing::info!("task {task_id} assign requested");
 			}
 
 			TaskEventV1::AssignmentReverted { task_id } => {

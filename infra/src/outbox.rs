@@ -32,12 +32,12 @@ impl OutboxRelay {
 
 		let rows: Vec<OutboxRecord> = sqlx::query_as(
 			"
-				SELECT id, routing_key, payload FROM outbox
-				WHERE published_at IS NULL
-				ORDER BY created_at
-				LIMIT $1
-				FOR UPDATE SKIP LOCKED
-				",
+			SELECT id, routing_key, payload FROM outbox
+			WHERE published_at IS NULL
+			ORDER BY created_at
+			LIMIT $1
+			FOR UPDATE SKIP LOCKED
+			",
 		)
 		.bind(self.batch)
 		.fetch_all(&mut *tx)
@@ -53,10 +53,10 @@ impl OutboxRelay {
 
 			sqlx::query(
 				"
-					UPDATE outbox
-					SET published_at = NOW()
-					WHERE id = $1
-					",
+				UPDATE outbox
+				SET published_at = NOW()
+				WHERE id = $1
+				",
 			)
 			.bind(id)
 			.execute(&mut *tx)

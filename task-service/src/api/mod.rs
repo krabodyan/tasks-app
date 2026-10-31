@@ -48,6 +48,7 @@ pub fn router(state: AppState) -> Router {
 		.route("/tasks", post(tasks::create_task))
 		.route("/tasks/{id}", get(tasks::get_task))
 		.route("/tasks/{id}", patch(tasks::update_task))
+		.route("/tasks/{id}", delete(tasks::delete_task))
 		.route("/tasks/{id}/assign", patch(tasks::assign_task))
 		.route("/tasks/{id}/assign", delete(tasks::unassign_task))
 		.with_state(state)

@@ -48,6 +48,20 @@ impl TaskService {
 		Ok(())
 	}
 
+	pub async fn delete(&self, user_id: UserId, task_id: TaskId) -> Result<()> {
+		let Some(mut task) = self.tasks.find_by_id(task_id).await? else {
+			return Err(DomainError::NotFound);
+		};
+
+		self.access
+			.ensure_member(user_id, task.list_id())
+			.await?;
+
+		self.tasks.delete(&mut task).await?;
+
+		Ok(())
+	}
+
 	pub async fn get(&self, user_id: UserId, task_id: TaskId) -> Result<Task> {
 		let task = self
 			.tasks

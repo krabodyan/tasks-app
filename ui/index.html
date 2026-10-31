@@ -67,6 +67,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .btn.primary:hover { background: #2c3c5e; }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-soft); padding: 5px 8px; }
 .btn.quiet:hover { color: var(--ink); background: var(--hover); }
+.btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+.btn.danger:hover { background: #a93226; border-color: #a93226; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 input, select, textarea {
@@ -889,6 +891,15 @@ function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf,
     onChanged();
   };
 
+  const remove = async () => {
+    if (!confirm(`Видалити задачу «${task.title}»?`)) return;
+    setBusy(true);
+    const res = await api('DELETE', `/api/tasks/tasks/${task.id}`);
+    setBusy(false);
+    if (!res.ok) return toast(explain(res));
+    onChanged();
+  };
+
   return html`
     <li className=${'task' + (done ? ' done' : '')}>
       <input
@@ -911,6 +922,13 @@ function TaskRow({ task, open, onToggle, onSaved, onChanged, api, toast, nameOf,
       `}
       ${open && html`<${TaskEditor} task=${task} onSaved=${onSaved} onCancel=${onToggle} api=${api} toast=${toast} />`}
       ${open && html`<${AssignControl} task=${task} accounts=${accounts} onChanged=${onChanged} api=${api} toast=${toast} nameOf=${nameOf} />`}
+      ${open && html`
+        <div className="task-edit">
+          <div className="row">
+            <button className="btn danger" type="button" disabled=${busy} onClick=${remove}>Видалити</button>
+          </div>
+        </div>
+      `}
     </li>
   `;
 }
