@@ -50,8 +50,9 @@ services:
 
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ui.rule=Host(`${PUBLIC_HOST:?set PUBLIC_HOST in .env}`)
-      - traefik.http.routers.ui.entrypoints=web
+      - traefik.http.routers.ui.rule=Host(`taskflow.local`)
+      - traefik.http.routers.ui.entrypoints=websecure
+      - traefik.http.routers.ui.tls=true
       - traefik.http.routers.ui.priority=1
       - traefik.http.services.ui.loadbalancer.server.port=80
 
@@ -75,7 +76,12 @@ services:
   keycloak:
     image: keycloak/keycloak:26.4.0
 
-    command: [ "start-dev" ]
+    command:
+      - "start-dev"
+      # - "--import-realm"
+
+    # volumes:
+    #   - ./docker/keycloak:/opt/keycloak/data/import:ro
 
     depends_on:
       postgres-kc:
@@ -94,14 +100,13 @@ services:
     labels:
       - "traefik.enable=true"
 
-      - "traefik.http.routers.keycloak.rule=Host(`${PUBLIC_HOST}`) && PathPrefix(`/auth`)"
-      - "traefik.http.routers.keycloak.entrypoints=web"
+      - "traefik.http.routers.keycloak.rule=Host(`auth.taskflow.local`)"
+      - "traefik.http.routers.keycloak.entrypoints=websecure"
+      - "traefik.http.routers.keycloak.tls=true"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
 
     environment:
-      - KC_HOSTNAME=${PUBLIC_URL:?set PUBLIC_URL in .env}/auth
-      - KC_HTTP_RELATIVE_PATH=/auth
-      - KC_HTTP_MANAGEMENT_RELATIVE_PATH=/
+      - KC_HOSTNAME=https://auth.taskflow.local
       - KC_HOSTNAME_STRICT=false
       - KC_PROXY_HEADERS=xforwarded
       - KC_HEALTH_ENABLED=true
@@ -126,13 +131,20 @@ services:
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+      - "--providers.file.filename=/etc/traefik/tls.yml"
 
     ports:
       - 80:80
+      - 443:443
       - 8080:8080
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./docker/traefik/tls.yml:/etc/traefik/tls.yml:ro
+      - ./docker/certs:/certs:ro
 
   # --------------------------------------
 
@@ -205,14 +217,15 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/tasks
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
-      - TASKFLOW_AUTH__ISSUER=${PUBLIC_URL}/auth/realms/taskflow
-      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/auth/realms/taskflow/protocol/openid-connect/certs
+      - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
 
     labels:
       - traefik.enable=true
 
       - traefik.http.routers.task.rule=PathPrefix(`/api/tasks`)
-      - traefik.http.routers.task.entrypoints=web
+      - traefik.http.routers.task.entrypoints=websecure
+      - traefik.http.routers.task.tls=true
       - traefik.http.routers.task.middlewares=task-strip
       - traefik.http.middlewares.task-strip.stripprefix.prefixes=/api/tasks
       - traefik.http.services.task.loadbalancer.server.port=8080
@@ -253,14 +266,15 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/collab
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
-      - TASKFLOW_AUTH__ISSUER=${PUBLIC_URL}/auth/realms/taskflow
-      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/auth/realms/taskflow/protocol/openid-connect/certs
+      - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
 
     labels:
       - traefik.enable=true
 
       - traefik.http.routers.collab.rule=PathPrefix(`/api/collab`) && !PathPrefix(`/api/collab/internal`)
-      - traefik.http.routers.collab.entrypoints=web
+      - traefik.http.routers.collab.entrypoints=websecure
+      - traefik.http.routers.collab.tls=true
       - traefik.http.routers.collab.middlewares=collab-strip
       - traefik.http.middlewares.collab-strip.stripprefix.prefixes=/api/collab
       - traefik.http.services.collab.loadbalancer.server.port=8080
@@ -289,5 +303,5 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/notifications
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
-      - TASKFLOW_AUTH__ISSUER=${PUBLIC_URL}/auth/realms/taskflow
-      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/auth/realms/taskflow/protocol/openid-connect/certs
+      - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
+      - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs

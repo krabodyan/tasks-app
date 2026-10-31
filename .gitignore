@@ -1,3 +1,5 @@
 /target
 /.env
+/ca/
+/docker/certs
 /agents/.env

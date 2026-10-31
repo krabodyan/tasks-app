@@ -306,7 +306,7 @@ import htm from 'htm';
 
 const html = htm.bind(React.createElement);
 
-const KC_BASE = location.origin + '/auth/realms/taskflow/protocol/openid-connect';
+const KC_BASE = 'https://auth.taskflow.local/realms/taskflow/protocol/openid-connect';
 const KC_TOKEN_URL = KC_BASE + '/token';
 const KC_AUTH_URL = KC_BASE + '/auth';
 const REDIRECT_URI = location.origin + location.pathname;
