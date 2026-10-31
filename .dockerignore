@@ -1,7 +1,10 @@
 /docker/
 /docs/
 /target/
+
 /ui/
+/agents/
+
 /.git/
 
 /.env
