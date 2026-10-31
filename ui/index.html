@@ -306,7 +306,10 @@ import htm from 'htm';
 
 const html = htm.bind(React.createElement);
 
-const KC_TOKEN_URL = 'http://auth.taskflow.local/realms/taskflow/protocol/openid-connect/token';
+const KC_BASE = 'http://auth.taskflow.local/realms/taskflow/protocol/openid-connect';
+const KC_TOKEN_URL = KC_BASE + '/token';
+const KC_AUTH_URL = KC_BASE + '/auth';
+const REDIRECT_URI = location.origin + location.pathname;
 const KC_CLIENT = 'taskflow';
 const STORAGE_KEY = 'taskflow-ui';
 
@@ -379,6 +382,98 @@ async function keycloak(params) {
   return data;
 }
 
+/* ---- Authorization Code flow + PKCE ---- */
+
+const b64url = (buf) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// crypto.subtle недоступний поза secure context (http://taskflow.local), тому є запасний SHA-256
+function sha256(bytes) {
+  const K = Array.from({ length: 64 }, (_, i) => {
+    let n = 2;
+    for (let c = 0, p = 2; c <= i; p++) {
+      let prime = true;
+      for (let d = 2; d * d <= p; d++) if (p % d === 0) { prime = false; break; }
+      if (prime) { n = p; c++; }
+    }
+    return Math.floor((Math.cbrt(n) % 1) * 2 ** 32) >>> 0;
+  });
+  const H = [2, 3, 5, 7, 11, 13, 17, 19].map((n) => Math.floor((Math.sqrt(n) % 1) * 2 ** 32) >>> 0);
+  const len = bytes.length;
+  const padded = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+  padded.set(bytes);
+  padded[len] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor((len * 8) / 2 ** 32));
+  view.setUint32(padded.length - 4, (len * 8) >>> 0);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Uint32Array(64);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  const out = new Uint8Array(32);
+  H.forEach((v, i) => new DataView(out.buffer).setUint32(i * 4, v));
+  return out;
+}
+
+async function digest(text) {
+  const data = new TextEncoder().encode(text);
+  return crypto.subtle ? crypto.subtle.digest('SHA-256', data) : sha256(data);
+}
+
+async function startLogin() {
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = b64url(await digest(verifier));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem('taskflow-pkce', JSON.stringify({ verifier, state }));
+  location.href = KC_AUTH_URL + '?' + new URLSearchParams({
+    client_id: KC_CLIENT,
+    response_type: 'code',
+    scope: 'openid',
+    redirect_uri: REDIRECT_URI,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    state,
+  });
+}
+
+// обмінює ?code=... на токени; повертає null, якщо це не повернення з Keycloak
+let callbackPromise;
+function finishLogin() {
+  callbackPromise ??= (async () => {
+    const q = new URLSearchParams(location.search);
+    const code = q.get('code');
+    const error = q.get('error_description') || q.get('error');
+    if (!code && !error) return null;
+    history.replaceState(null, '', location.pathname);
+    if (error) throw new Error(error);
+
+    const saved = JSON.parse(sessionStorage.getItem('taskflow-pkce') || 'null');
+    sessionStorage.removeItem('taskflow-pkce');
+    if (!saved || saved.state !== q.get('state')) throw new Error('невірний state');
+
+    return keycloak({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: saved.verifier,
+    });
+  })();
+  return callbackPromise;
+}
+
 // access-токени тримаємо лише в пам'яті
 const tokens = {};
 
@@ -389,6 +484,7 @@ function acceptTokens(data, fallbackName) {
     sub: claims.sub,
     username: claims.preferred_username || fallbackName,
     refresh: data.refresh_token,
+    idToken: data.id_token,
   };
 }
 
@@ -443,31 +539,34 @@ function App() {
     return refreshing.current[sub];
   }, []);
 
-  const login = useCallback(async (username, password) => {
-    try {
-      const data = await keycloak({ grant_type: 'password', username, password });
-      const account = acceptTokens(data, username);
-      setStore((s) => ({
-        ...s,
-        active: account.sub,
-        accounts: { ...s.accounts, [account.sub]: account },
-      }));
-    } catch (e) {
-      toast(e instanceof TypeError
+  useEffect(() => {
+    finishLogin()
+      .then((data) => {
+        if (!data) return;
+        const account = acceptTokens(data, '');
+        setStore((s) => ({
+          ...s,
+          active: account.sub,
+          accounts: { [account.sub]: account },
+        }));
+      })
+      .catch((e) => toast(e instanceof TypeError
         ? 'Keycloak не відповів. Перевірте Web origin http://taskflow.local у клієнті taskflow.'
-        : `Не вдалося увійти як ${username}: ${e.message}`);
-    }
+        : `Не вдалося увійти: ${e.message}`));
   }, [toast]);
 
-  const switchTo = (sub) => setStore((s) => ({ ...s, active: sub }));
+  const login = useCallback(() => {
+    startLogin().catch((e) => toast(`Не вдалося увійти: ${e.message}`));
+  }, [toast]);
 
-  const logout = (sub) => {
-    delete tokens[sub];
-    setStore((s) => {
-      const accounts = { ...s.accounts };
-      delete accounts[sub];
-      const active = s.active === sub ? (Object.keys(accounts)[0] ?? null) : s.active;
-      return { ...s, accounts, active };
+  const logout = () => {
+    const account = storeRef.current.accounts[storeRef.current.active];
+    for (const sub in tokens) delete tokens[sub];
+    setStore((s) => ({ ...s, accounts: {}, active: null }));
+    location.href = KC_BASE + '/logout?' + new URLSearchParams({
+      client_id: KC_CLIENT,
+      post_logout_redirect_uri: REDIRECT_URI,
+      ...(account?.idToken ? { id_token_hint: account.idToken } : {}),
     });
   };
 
@@ -576,7 +675,6 @@ function App() {
     <${Header}
       store=${store}
       onLogin=${login}
-      onSwitch=${switchTo}
       onLogout=${logout}
     />
     <main className="layout">
@@ -659,69 +757,26 @@ function useList(api, listId, active, onLoaded) {
 
 /* ---------------- header ---------------- */
 
-function Header({ store, onLogin, onSwitch, onLogout }) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-
-  const submit = (e) => {
-    e.preventDefault();
-    onLogin(username.trim(), password);
-    setUsername('');
-    setPassword('');
-  };
+function Header({ store, onLogin, onLogout }) {
+  const account = store.accounts[store.active];
 
   return html`
     <header className="top">
       <div className="brand">taskflow</div>
 
-      <div className="row">
-        ${Object.values(store.accounts).map((account) => {
-          const active = account.sub === store.active;
-          return html`
-            <span key=${account.sub} className=${'acct' + (active ? ' active' : '')}>
-              <button
-                className="name"
-                title=${account.sub}
-                aria-pressed=${active}
-                onClick=${() => onSwitch(account.sub)}
-              >
-                ${account.username}${account.refresh ? '' : ' (сесія закінчилась)'}
-              </button>
-              <button
-                className="btn quiet"
-                title="Вийти"
-                aria-label=${`Вийти з ${account.username}`}
-                onClick=${() => onLogout(account.sub)}
-              >×</button>
-            </span>
-          `;
-        })}
-      </div>
+      ${account && html`
+        <span className="acct active">
+          <span className="name">${account.username}${account.refresh ? '' : ' (сесія закінчилась)'}</span>
+          <button className="btn quiet" title="Вийти" aria-label="Вийти" onClick=${onLogout}>×</button>
+        </span>
+        <span className="me mono" title="Ваш id">${store.active}</span>
+      `}
 
-      ${store.active && html`<span className="me mono" title="Ваш id">${store.active}</span>`}
-
-      <form className="login row" onSubmit=${submit}>
-        <input
-          placeholder="логін"
-          autoComplete="username"
-          aria-label="Логін"
-          required
-          value=${username}
-          onChange=${(e) => setUsername(e.target.value)}
-        />
-        <input
-          placeholder="пароль"
-          type="password"
-          autoComplete="current-password"
-          aria-label="Пароль"
-          required
-          value=${password}
-          onChange=${(e) => setPassword(e.target.value)}
-        />
-        <button className="btn primary">Увійти</button>
-        <button className="btn quiet" type="button" onClick=${() => onLogin('alice', 'alice')}>alice</button>
-        <button className="btn quiet" type="button" onClick=${() => onLogin('bob', 'bob')}>bob</button>
-      </form>
+      ${!account && html`
+        <div className="login row">
+          <button className="btn primary" onClick=${onLogin}>Увійти через Keycloak</button>
+        </div>
+      `}
     </header>
   `;
 }
@@ -937,7 +992,6 @@ function AssignControl({ task, accounts, onChanged, api, toast, nameOf }) {
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
   const assigned = task.assignment_state !== 'none';
-  const candidates = Object.values(accounts);
 
   const assign = async (e) => {
     e.preventDefault();
@@ -975,10 +1029,7 @@ function AssignControl({ task, accounts, onChanged, api, toast, nameOf }) {
     <form className="task-edit" onSubmit=${assign}>
       <label>
         Виконавець
-        <select value=${pick} onChange=${(e) => setPick(e.target.value)}>
-          <option value="">Оберіть користувача</option>
-          ${candidates.map((a) => html`<option key=${a.sub} value=${a.sub}>${a.username}</option>`)}
-        </select>
+        <input placeholder="user id" value=${pick} onChange=${(e) => setPick(e.target.value.trim())} />
       </label>
       <div className="row">
         <button className="btn" disabled=${busy}>Призначити</button>
@@ -1126,7 +1177,7 @@ function InviteForm({ api, toast, active, accounts, list, nameOf }) {
             ${others.map((a) => html`<option key=${a.sub} value=${a.sub}>${a.username}</option>`)}
           </select>
         `
-        : html`<p className="muted small">Увійдіть другим акаунтом, щоб обрати його зі списку, або вставте id.</p>`}
+        : html`<p className="muted small">Вставте id користувача.</p>`}
       ${!pick && html`
         <input
           placeholder="user id"
