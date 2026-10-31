@@ -19,13 +19,16 @@ RUN --mount=type=cache,sharing=locked,target=${CARGO_HOME}/registry \
     --mount=type=cache,sharing=locked,target=${CARGO_HOME}/git \
     cargo chef cook \
     --recipe-path recipe.json \
-    --locked
+    --locked \
+    --release
 
 COPY . .
 
 RUN --mount=type=cache,sharing=locked,target=${CARGO_HOME}/registry \
     --mount=type=cache,sharing=locked,target=${CARGO_HOME}/git \
-    cargo build --locked \
+    cargo build \
+    --locked \
+    --release \
     -p task-service \
     -p collab-service \
     -p notification-service
@@ -46,7 +49,7 @@ USER app
 
 FROM runtime-base AS task-service
 COPY /task-service/migrations/ /app/migrations
-COPY --from=builder /app/target/debug/task-service /usr/local/bin/
+COPY --from=builder /app/target/release/task-service /usr/local/bin/
 
 ENTRYPOINT [ "/usr/local/bin/task-service" ]
 
@@ -54,14 +57,14 @@ ENTRYPOINT [ "/usr/local/bin/task-service" ]
 
 FROM runtime-base AS collab-service
 COPY /collab-service/migrations/ /app/migrations
-COPY --from=builder /app/target/debug/collab-service /usr/local/bin/
+COPY --from=builder /app/target/release/collab-service /usr/local/bin/
 
 ENTRYPOINT [ "/usr/local/bin/collab-service" ]
 
 # ----------------------------------------------
 
 FROM runtime-base AS notification-service
-COPY --from=builder /app/target/debug/notification-service /usr/local/bin/
+COPY --from=builder /app/target/release/notification-service /usr/local/bin/
 
 ENTRYPOINT [ "/usr/local/bin/notification-service" ]
 

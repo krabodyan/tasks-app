@@ -306,7 +306,7 @@ import htm from 'htm';
 
 const html = htm.bind(React.createElement);
 
-const KC_BASE = 'http://auth.taskflow.local/realms/taskflow/protocol/openid-connect';
+const KC_BASE = location.origin + '/auth/realms/taskflow/protocol/openid-connect';
 const KC_TOKEN_URL = KC_BASE + '/token';
 const KC_AUTH_URL = KC_BASE + '/auth';
 const REDIRECT_URI = location.origin + location.pathname;
@@ -387,7 +387,7 @@ async function keycloak(params) {
 const b64url = (buf) =>
   btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-// crypto.subtle недоступний поза secure context (http://taskflow.local), тому є запасний SHA-256
+// crypto.subtle недоступний поза secure context (HTTPS), тому є запасний SHA-256
 function sha256(bytes) {
   const K = Array.from({ length: 64 }, (_, i) => {
     let n = 2;
@@ -551,7 +551,7 @@ function App() {
         }));
       })
       .catch((e) => toast(e instanceof TypeError
-        ? 'Keycloak не відповів. Перевірте Web origin http://taskflow.local у клієнті taskflow.'
+        ? 'Keycloak не відповів. Перевірте Web origin у клієнті taskflow.'
         : `Не вдалося увійти: ${e.message}`));
   }, [toast]);
 
