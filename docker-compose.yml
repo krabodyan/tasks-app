@@ -173,6 +173,8 @@ services:
   task-service:
     profiles: [ "build" ]
 
+    image: krabodyan/notification-service:latest
+
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -220,6 +222,8 @@ services:
   collab-service:
     profiles: [ "build" ]
 
+    image: krabodyan/collab-service:latest
+
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -265,6 +269,8 @@ services:
 
   notification-service:
     profiles: [ "build" ]
+
+    image: krabodyan/notification-service:latest
 
     build:
       context: .
