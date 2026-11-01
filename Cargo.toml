@@ -95,10 +95,15 @@ version = "0.13.5"
 default-features = false
 features = ["json", "http2"]
 
+[workspace.dependencies.http]
+version = "1.5.0"
+default-features = false
+features = ["std"]
+
 [workspace.dependencies.tower-http]
 version = "0.7.1"
 default-features = false
-features = ["trace", "set-header"]
+features = ["trace", "set-header", "cors"]
 
 [workspace.dependencies.tokio]
 version = "1.53.1"

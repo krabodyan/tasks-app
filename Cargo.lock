@@ -1524,6 +1524,7 @@ dependencies = [
  "contracts",
  "figment",
  "futures-util",
+ "http",
  "jsonwebtoken",
  "kernel",
  "lapin",

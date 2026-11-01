@@ -4,6 +4,7 @@ use axum::http::{HeaderName, HeaderValue};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tower_http::LatencyUnit;
+use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::{DefaultOnRequest, DefaultOnResponse, TraceLayer};
 
@@ -36,6 +37,23 @@ pub async fn serve(
 			.on_eos(())
 	};
 
+	let cors_layer = CorsLayer::new()
+		.allow_origin(AllowOrigin::list([
+			HeaderValue::from_static("https://taskflow.local"),
+			HeaderValue::from_static("https://auth.taskflow.local"),
+			HeaderValue::from_static("https://cad.kpi.ua"),
+		]))
+		.allow_methods(AllowMethods::list([
+			http::Method::GET,
+			http::Method::POST,
+			http::Method::PATCH,
+			http::Method::DELETE,
+		]))
+		.allow_headers(AllowHeaders::list([
+			http::header::AUTHORIZATION,
+			http::header::CONTENT_TYPE,
+		]));
+
 	let instance_layer = {
 		let instance = std::env::var("HOSTNAME").unwrap_or_else(|e| {
 			tracing::error!(error = %e, "HOSTNAME var error");
@@ -47,7 +65,10 @@ pub async fn serve(
 		)
 	};
 
-	let app = router.layer(trace_layer).layer(instance_layer);
+	let app = router
+		.layer(cors_layer)
+		.layer(trace_layer)
+		.layer(instance_layer);
 
 	axum::serve(listener, app)
 		.with_graceful_shutdown(ct.cancelled_owned())

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub struct AuthConfig {
 	pub issuer: String,
 	pub jwks: String,
+	pub scope: String,
 }
 
 impl figment::Provider for AuthConfig {

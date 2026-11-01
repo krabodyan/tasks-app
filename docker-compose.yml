@@ -187,7 +187,7 @@ services:
   task-service:
     profiles: [ "build" ]
 
-    image: krabodyan/notification-service:latest
+    # image: krabodyan/task-service:latest
 
     build:
       context: .
@@ -219,6 +219,7 @@ services:
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
+      - TASKFLOW_AUTH__SCOPE=tasks
 
     labels:
       - traefik.enable=true
@@ -237,7 +238,7 @@ services:
   collab-service:
     profiles: [ "build" ]
 
-    image: krabodyan/collab-service:latest
+    # image: krabodyan/collab-service:latest
 
     build:
       context: .
@@ -268,6 +269,7 @@ services:
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
+      - TASKFLOW_AUTH__SCOPE=collab
 
     labels:
       - traefik.enable=true
@@ -286,7 +288,7 @@ services:
   notification-service:
     profiles: [ "build" ]
 
-    image: krabodyan/notification-service:latest
+    # image: krabodyan/notification-service:latest
 
     build:
       context: .

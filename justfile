@@ -4,6 +4,7 @@ public := "https://auth.taskflow.local"
 _run service db port:
     TASKFLOW_AUTH__ISSUER="{{ public }}/realms/taskflow" \
     TASKFLOW_AUTH__JWKS="{{ public }}/realms/taskflow/protocol/openid-connect/certs" \
+    TASKFLOW_AUTH__SCOPE="{{ db }}" \
     TASKFLOW_COLLAB__URL="127.0.0.1:5002" \
     TASKFLOW_PG__URL={{ pg }}/{{ db }} \
     TASKFLOW_PG__MIGRATIONS_DIR={{ service }}/migrations  \

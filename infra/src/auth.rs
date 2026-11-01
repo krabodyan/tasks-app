@@ -13,6 +13,7 @@ use crate::config::AuthConfig;
 pub struct JwtVerifier {
 	jwks: JwkSet,
 	validation: Validation,
+	scope: String,
 }
 
 impl JwtVerifier {
@@ -27,13 +28,19 @@ impl JwtVerifier {
 		validation.set_issuer(&[&config.issuer]);
 		validation.validate_aud = false;
 
-		Ok(Self { jwks, validation })
+		Ok(Self {
+			jwks,
+			validation,
+			scope: config.scope.clone(),
+		})
 	}
 }
 
 #[derive(Deserialize)]
 struct Claims {
 	sub: UserId,
+	#[serde(default)]
+	scope: String,
 }
 
 pub struct Auth(pub UserId);
@@ -85,6 +92,20 @@ where
 				tracing::trace!("auth error: {err}");
 				StatusCode::UNAUTHORIZED
 			})?;
+
+		if !data
+			.claims
+			.scope
+			.split(' ')
+			.any(|s| s == verifier.scope)
+		{
+			tracing::trace!(
+				"auth error: missing scope {:?} in {:?}",
+				verifier.scope,
+				data.claims.scope
+			);
+			return Err(StatusCode::FORBIDDEN);
+		}
 
 		Ok(Self(data.claims.sub))
 	}

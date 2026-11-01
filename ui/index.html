@@ -441,7 +441,7 @@ async function startLogin() {
   location.href = KC_AUTH_URL + '?' + new URLSearchParams({
     client_id: KC_CLIENT,
     response_type: 'code',
-    scope: 'openid',
+    scope: 'openid tasks collab',
     redirect_uri: REDIRECT_URI,
     code_challenge: challenge,
     code_challenge_method: 'S256',
