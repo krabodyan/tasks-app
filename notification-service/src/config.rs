@@ -1,12 +1,12 @@
 use figment::providers::Env;
 use figment::{Error, Figment};
-use infra::config::{AmqpConfig, PgConfig};
+use infra::config::{AmqpConfig, OtelConfig};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
 pub struct ServiceConfig {
 	pub amqp: AmqpConfig,
-	pub pg: PgConfig,
+	pub otel: OtelConfig,
 }
 
 impl ServiceConfig {

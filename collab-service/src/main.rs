@@ -13,14 +13,16 @@ mod persistence;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-	infra::tracing::init();
-
 	let ServiceConfig {
 		http,
 		auth,
 		amqp,
+		otel,
 		pg,
 	} = ServiceConfig::extract()?;
+
+	let _tracing = infra::tracing::init(&otel)?;
+	infra::metrics::init(&otel)?;
 
 	let amqp = infra::amqp::connect(&amqp)
 		.await

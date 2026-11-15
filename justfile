@@ -9,6 +9,10 @@ _run service db port:
     TASKFLOW_PG__URL={{ pg }}/{{ db }} \
     TASKFLOW_PG__MIGRATIONS_DIR={{ service }}/migrations  \
     TASKFLOW_HTTP__PORT={{ port }} \
+    TASKFLOW_OTEL__ENDPOINT="http://127.0.0.1:4317" \
+    TASKFLOW_OTEL__SERVICE={{ service }} \
+    TASKFLOW_OTEL__EXPORTER_HOST="0.0.0.0" \
+    TASKFLOW_OTEL__EXPORTER_PORT=$(({{ port }} + 4000)) \
     TASKFLOW_AMQP__URL="amqp://taskflow:taskflow@127.0.0.1:5672/%2f" \
     cargo run -p {{ service }}
 

@@ -1,6 +1,6 @@
 use anyhow::Result;
-use axum::Router;
 use axum::http::{HeaderName, HeaderValue};
+use axum::{Router, middleware};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tower_http::LatencyUnit;
@@ -30,7 +30,22 @@ pub async fn serve(
 
 		TraceLayer::new_for_http()
 			.make_span_with(|req: &axum::http::Request<_>| {
-				tracing::info_span!("http", method = %req.method(), path = %req.uri().path())
+				use tracing_opentelemetry::OpenTelemetrySpanExt as _;
+
+				let span = tracing::info_span!(
+					"http",
+					method = %req.method(),
+					path = %req.uri().path(),
+					trace_id = tracing::field::Empty,
+				);
+
+				_ = span.set_parent(crate::tracing::extract(req.headers()));
+
+				if let Some(id) = crate::tracing::trace_id(&span) {
+					span.record("trace_id", id);
+				}
+
+				span
 			})
 			.on_request(on_request)
 			.on_response(on_response)
@@ -66,6 +81,7 @@ pub async fn serve(
 	};
 
 	let app = router
+		.route_layer(middleware::from_fn(crate::metrics::track_http))
 		.layer(cors_layer)
 		.layer(trace_layer)
 		.layer(instance_layer);

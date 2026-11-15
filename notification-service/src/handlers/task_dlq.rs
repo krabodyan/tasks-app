@@ -8,11 +8,10 @@ pub struct TaskEventDlqHandler {}
 
 #[async_trait::async_trait]
 impl MessageHandler for TaskEventDlqHandler {
-	async fn handle(&self, data: &[u8]) -> Result<()> {
-		let env: Envelope<TaskEventV1> = serde_json::from_slice(data)?;
+	type Event = TaskEventV1;
 
+	async fn handle(&self, env: Envelope<Self::Event>) -> Result<()> {
 		tracing::warn!(?env, "received event DLQ");
-
 		Ok(())
 	}
 }

@@ -15,8 +15,13 @@ impl AssignmentDlqHandler {
 	pub fn new(tasks: TaskService) -> Self {
 		Self { tasks }
 	}
+}
 
-	async fn on_event(&self, env: Envelope<TaskEventV1>) -> Result<()> {
+#[async_trait]
+impl MessageHandler for AssignmentDlqHandler {
+	type Event = TaskEventV1;
+
+	async fn handle(&self, env: Envelope<Self::Event>) -> Result<()> {
 		match env.payload {
 			TaskEventV1::AssignmentRequested { task_id } => {
 				tracing::info!("compensate assignment: {task_id}");
@@ -26,17 +31,6 @@ impl AssignmentDlqHandler {
 				tracing::info!("skip: {other:#?}");
 			}
 		}
-		Ok(())
-	}
-}
-
-#[async_trait]
-impl MessageHandler for AssignmentDlqHandler {
-	async fn handle(&self, data: &[u8]) -> Result<()> {
-		let env: Envelope<TaskEventV1> = serde_json::from_slice(data)?;
-
-		self.on_event(env).await?;
-
 		Ok(())
 	}
 }

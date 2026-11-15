@@ -6,7 +6,18 @@ edition.workspace = true
 [dependencies]
 uuid.workspace = true
 anyhow.workspace = true
+
 tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-opentelemetry.workspace = true
+
+opentelemetry.workspace = true
+opentelemetry-sdk.workspace = true
+opentelemetry-otlp.workspace = true
+opentelemetry-http.workspace = true
+
+metrics.workspace = true
+metrics-exporter-prometheus.workspace = true
 
 serde.workspace = true
 serde_json.workspace = true
@@ -28,11 +39,6 @@ reqwest.workspace = true
 
 kernel = { path = "../kernel" }
 contracts = { path = "../contracts" }
-
-[dependencies.tracing-subscriber]
-version = "0.3.23"
-default-features = false
-features = ["tracing-log", "env-filter", "chrono", "json", "ansi", "fmt"]
 
 [dependencies.jsonwebtoken]
 version = "11.1.0"

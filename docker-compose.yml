@@ -80,8 +80,8 @@ services:
       - "start-dev"
       # - "--import-realm"
 
-    # volumes:
-    #   - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # volumes:
+      #   - ./docker/keycloak:/opt/keycloak/data/import:ro
 
     depends_on:
       postgres-kc:
@@ -118,6 +118,16 @@ services:
 
       - KEYCLOAK_ADMIN=taskflow
       - KEYCLOAK_ADMIN_PASSWORD=taskflow
+
+  # --------------------------------------
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+
+    ports:
+      - "16686:16686" # UI
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
 
   # --------------------------------------
 
@@ -189,6 +199,9 @@ services:
 
     # image: krabodyan/task-service:latest
 
+    ports:
+      - 9101:9000
+
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -217,6 +230,9 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/tasks
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_OTEL__ENDPOINT=http://jaeger:4317
+      - TASKFLOW_OTEL__SERVICE=task-service
+      - TASKFLOW_OTEL__EXPORTER_PORT=9000
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
       - TASKFLOW_AUTH__SCOPE=tasks
@@ -239,6 +255,9 @@ services:
     profiles: [ "build" ]
 
     # image: krabodyan/collab-service:latest
+
+    ports:
+      - 9102:9000
 
     build:
       context: .
@@ -267,6 +286,9 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/collab
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_OTEL__ENDPOINT=http://jaeger:4317
+      - TASKFLOW_OTEL__SERVICE=collab-service
+      - TASKFLOW_OTEL__EXPORTER_PORT=9000
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
       - TASKFLOW_AUTH__SCOPE=collab
@@ -290,6 +312,9 @@ services:
 
     # image: krabodyan/notification-service:latest
 
+    ports:
+      - 9103:9000
+
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -305,5 +330,8 @@ services:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/notifications
       - TASKFLOW_PG__MIGRATIONS_DIR=/app/migrations
       - TASKFLOW_AMQP__URL=amqp://taskflow:taskflow@rabbitmq:5672/%2f
+      - TASKFLOW_OTEL__ENDPOINT=http://jaeger:4317
+      - TASKFLOW_OTEL__SERVICE=notification-service
+      - TASKFLOW_OTEL__EXPORTER_PORT=9000
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs

@@ -1,7 +1,7 @@
 use figment::providers::Env;
 use figment::{Error, Figment};
 use infra::config::{
-	AmqpConfig, AuthConfig, HttpConfig, PgConfig, UpstreamConfig,
+	AmqpConfig, AuthConfig, HttpConfig, OtelConfig, PgConfig, UpstreamConfig,
 };
 use serde::{Deserialize, Serialize};
 
@@ -10,6 +10,7 @@ pub struct ServiceConfig {
 	pub http: HttpConfig,
 	pub auth: AuthConfig,
 	pub amqp: AmqpConfig,
+	pub otel: OtelConfig,
 	pub pg: PgConfig,
 	pub collab: UpstreamConfig,
 }

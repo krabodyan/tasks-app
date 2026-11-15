@@ -8,9 +8,9 @@ pub struct AssignEventHandler {}
 
 #[async_trait::async_trait]
 impl MessageHandler for AssignEventHandler {
-	async fn handle(&self, data: &[u8]) -> Result<()> {
-		let env: Envelope<TaskEventV1> = serde_json::from_slice(data)?;
+	type Event = TaskEventV1;
 
+	async fn handle(&self, env: Envelope<Self::Event>) -> Result<()> {
 		if !env.payload.is_assign() {
 			return Ok(());
 		}

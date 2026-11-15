@@ -8,6 +8,12 @@ use reqwest::StatusCode;
 use crate::clients::dto::collab::RegisterListRequest;
 use crate::domain::{Memberships, Result};
 
+fn trace_headers() -> reqwest::header::HeaderMap {
+	let mut headers = reqwest::header::HeaderMap::new();
+	infra::tracing::inject(&mut headers);
+	headers
+}
+
 pub struct CollabMemberships {
 	base_url: String,
 	client: reqwest::Client,
@@ -28,6 +34,7 @@ impl CollabMemberships {
 
 #[async_trait]
 impl Memberships for CollabMemberships {
+	#[tracing::instrument(name = "collab.is_member", skip_all, fields(%user_id, %list_id))]
 	async fn is_member(
 		&self,
 		user_id: UserId,
@@ -36,7 +43,14 @@ impl Memberships for CollabMemberships {
 		let url =
 			format!("{}/internal/members/{list_id}/{user_id}", self.base_url);
 
-		let resp = self.client.get(url).send().await?;
+		let resp = self
+			.client
+			.get(url)
+			.headers(trace_headers())
+			.send()
+			.await?;
+
+		tracing::debug!(status = %resp.status(), "collab responded");
 
 		if resp.status() == StatusCode::NOT_FOUND {
 			return Ok(false);
@@ -47,6 +61,7 @@ impl Memberships for CollabMemberships {
 		Ok(true)
 	}
 
+	#[tracing::instrument(name = "collab.register_list", skip_all, fields(%owner_id, %list_id))]
 	async fn register_list(
 		&self,
 		owner_id: UserId,
@@ -56,7 +71,13 @@ impl Memberships for CollabMemberships {
 
 		let payload = RegisterListRequest { list_id, owner_id };
 
-		let resp = self.client.post(url).json(&payload).send().await?;
+		let resp = self
+			.client
+			.post(url)
+			.headers(trace_headers())
+			.json(&payload)
+			.send()
+			.await?;
 
 		resp.error_for_status()?;
 

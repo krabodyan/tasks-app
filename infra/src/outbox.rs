@@ -51,6 +51,8 @@ impl OutboxRelay {
 			let payload = serde_json::to_vec(&json)?;
 			amqp::publish_raw(&self.ch, &rk, &payload).await?;
 
+			metrics::counter!("outbox_published_total").increment(1);
+
 			sqlx::query(
 				"
 				UPDATE outbox
@@ -68,6 +70,25 @@ impl OutboxRelay {
 		Ok(n)
 	}
 
+	async fn record_lag(&self) -> Result<()> {
+		let (pending, lag): (i64, f64) = sqlx::query_as(
+			"
+			SELECT
+				COUNT(*),
+				COALESCE(EXTRACT(EPOCH FROM NOW() - MIN(created_at)), 0)::float8
+			FROM outbox
+			WHERE published_at IS NULL
+			",
+		)
+		.fetch_one(&self.pool)
+		.await?;
+
+		metrics::gauge!("outbox_pending").set(pending as f64);
+		metrics::gauge!("outbox_publish_lag_seconds").set(lag);
+
+		Ok(())
+	}
+
 	pub async fn run(self, ct: CancellationToken) -> Result<()> {
 		while !ct.is_cancelled() {
 			let idle = match self.tick().await {
@@ -83,6 +104,10 @@ impl OutboxRelay {
 					true
 				}
 			};
+
+			if let Err(e) = self.record_lag().await {
+				tracing::error!(error = %e, "outbox lag metric error");
+			}
 
 			if idle {
 				tokio::select! {

@@ -97,6 +97,8 @@ impl TaskService {
 
 		self.tasks.update(&mut task).await?;
 
+		tracing::info!(%task_id, %assignee_id, "task assigned");
+
 		Ok(())
 	}
 

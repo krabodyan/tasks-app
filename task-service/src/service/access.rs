@@ -18,6 +18,7 @@ impl ListAccess {
 		Self { lists, memberships }
 	}
 
+	#[tracing::instrument(skip_all, fields(%user_id, %list_id))]
 	pub async fn ensure_member(
 		&self,
 		user_id: UserId,
@@ -32,6 +33,7 @@ impl ListAccess {
 		if self.memberships.is_member(user_id, list_id).await? {
 			Ok(list)
 		} else {
+			tracing::warn!("access denied: not a list member");
 			Err(DomainError::Forbidden)
 		}
 	}

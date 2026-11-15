@@ -23,7 +23,8 @@ async fn write_outbox(
 	events: &[TaskEventV1],
 ) -> Result<()> {
 	for event in events {
-		let env = Envelope::new(event.task_id().into(), event);
+		let mut env = Envelope::new(event.task_id().into(), event);
+		env.traceparent = infra::tracing::current_traceparent();
 		let payload = serde_json::to_value(&env)?;
 
 		sqlx::query(

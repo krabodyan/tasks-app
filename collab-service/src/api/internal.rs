@@ -12,7 +12,11 @@ pub async fn check_member(
 	State(collab): Collab,
 	Path((list_id, user_id)): Path<(ListId, UserId)>,
 ) -> Result<StatusCode> {
-	if collab.is_member(list_id, user_id).await? {
+	let member = collab.is_member(list_id, user_id).await?;
+
+	tracing::info!(%list_id, %user_id, member, "membership check");
+
+	if member {
 		Ok(StatusCode::OK)
 	} else {
 		Err(ApiError::NotFound)
@@ -26,6 +30,8 @@ pub async fn register_list(
 	let membership = Membership::owner(req.list_id, req.owner_id);
 
 	collab.add_member(&membership).await?;
+
+	tracing::info!(list_id = %req.list_id, owner_id = %req.owner_id, "list registered");
 
 	Ok(StatusCode::CREATED)
 }

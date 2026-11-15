@@ -13,7 +13,13 @@ members = [
 ]
 resolver = "2"
 
+[profile.dev]
+debug = "line-tables-only"
+opt-level = 0
+lto = false
+
 [profile.release]
+debug = false
 opt-level = 0
 lto = false
 
@@ -26,6 +32,44 @@ features = ["std"]
 version = "0.1.44"
 default-features = false
 features = ["std"]
+
+[workspace.dependencies.tracing-subscriber]
+version = "0.3.23"
+default-features = false
+features = ["tracing-log", "env-filter", "chrono", "json", "ansi", "fmt"]
+
+[workspace.dependencies.opentelemetry]
+version = "0.33.1"
+default-features = false
+features = ["trace"]
+
+[workspace.dependencies.opentelemetry-sdk]
+package = "opentelemetry_sdk"
+version = "0.33.1"
+default-features = false
+features = ["trace"]
+
+[workspace.dependencies.opentelemetry-otlp]
+version = "0.33.1"
+default-features = false
+features = ["trace", "grpc-tonic"]
+
+[workspace.dependencies.opentelemetry-http]
+version = "0.33.1"
+default-features = false
+
+[workspace.dependencies.tracing-opentelemetry]
+version = "0.34.0"
+default-features = false
+
+[workspace.dependencies.metrics]
+version = "0.24.6"
+default-features = false
+
+[workspace.dependencies.metrics-exporter-prometheus]
+version = "0.18.3"
+default-features = false
+features = ["http-listener"]
 
 [workspace.dependencies.thiserror]
 version = "2.0.21"
@@ -52,12 +96,12 @@ default-features = false
 features = ["std", "serde"]
 
 [workspace.dependencies.serde_json]
-version = "1.0.151"
+version = "1.0.154"
 default-features = false
 features = ["std"]
 
 [workspace.dependencies.uuid]
-version = "1.26.1"
+version = "1.29.1"
 default-features = false
 features = ["v4", "serde"]
 
@@ -81,14 +125,14 @@ features = [
 ]
 
 [workspace.dependencies.lapin]
-version = "4.12.1"
+version = "4.12.3"
 default-features = false
 features = ["tokio"]
 
 [workspace.dependencies.axum]
 version = "0.8.9"
 default-features = false
-features = ["http1", "http2", "json", "query", "tokio", "tracing", "macros"]
+features = ["http1", "http2", "json", "query", "tokio", "tracing", "macros", "matched-path"]
 
 [workspace.dependencies.reqwest]
 version = "0.13.5"
@@ -106,7 +150,7 @@ default-features = false
 features = ["trace", "set-header", "cors"]
 
 [workspace.dependencies.tokio]
-version = "1.53.1"
+version = "1.54.1"
 default-features = false
 features = ["rt-multi-thread", "macros", "signal", "net"]
 
