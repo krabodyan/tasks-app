@@ -3,7 +3,9 @@ use std::sync::Arc;
 use kernel::{ListId, TaskId, UserId};
 
 use super::access::ListAccess;
-use crate::domain::{DomainError, Result, Task, TaskPatch, TaskRepository};
+use crate::domain::{
+	AssignmentState, DomainError, Result, Task, TaskPatch, TaskRepository,
+};
 
 #[derive(Clone)]
 pub struct TaskService {
@@ -19,7 +21,7 @@ impl TaskService {
 
 	pub async fn create(&self, user_id: UserId, task: &mut Task) -> Result<()> {
 		self.access
-			.ensure_owner(task.list_id(), user_id)
+			.ensure_member(user_id, task.list_id())
 			.await?;
 
 		self.tasks.insert(task).await?;
@@ -91,7 +93,17 @@ impl TaskService {
 		task_id: TaskId,
 		assignee_id: UserId,
 	) -> Result<()> {
-		let mut task = self.get(user_id, task_id).await?;
+		let Some(mut task) = self.tasks.find_by_id(task_id).await? else {
+			return Err(DomainError::NotFound);
+		};
+
+		self.access
+			.ensure_owner(task.list_id(), user_id)
+			.await?;
+
+		self.access
+			.ensure_member(assignee_id, task.list_id())
+			.await?;
 
 		task.assign(assignee_id)?;
 
@@ -107,7 +119,13 @@ impl TaskService {
 		user_id: UserId,
 		task_id: TaskId,
 	) -> Result<()> {
-		let mut task = self.get(user_id, task_id).await?;
+		let Some(mut task) = self.tasks.find_by_id(task_id).await? else {
+			return Err(DomainError::NotFound);
+		};
+
+		self.access
+			.ensure_owner(task.list_id(), user_id)
+			.await?;
 
 		task.unassign();
 
@@ -121,9 +139,41 @@ impl TaskService {
 			return Err(DomainError::NotFound);
 		};
 
+		if task.assignment_state() != AssignmentState::Pending {
+			return Ok(());
+		}
+
 		task.unassign();
 
 		self.tasks.update(&mut task).await?;
+
+		Ok(())
+	}
+
+	pub async fn confirm_assignment(&self, id: TaskId) -> Result<()> {
+		let Some(mut task) = self.tasks.find_by_id(id).await? else {
+			return Err(DomainError::NotFound);
+		};
+
+		if task.assignment_state() == AssignmentState::Pending {
+			task.confirm_assignment();
+			self.tasks.update(&mut task).await?;
+		}
+
+		Ok(())
+	}
+
+	pub async fn unassign_member(
+		&self,
+		list_id: ListId,
+		user_id: UserId,
+	) -> Result<()> {
+		for mut task in self.tasks.find_by_list(list_id).await? {
+			if task.assignee_id() == Some(user_id) {
+				task.unassign();
+				self.tasks.update(&mut task).await?;
+			}
+		}
 
 		Ok(())
 	}

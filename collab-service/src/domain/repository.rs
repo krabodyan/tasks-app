@@ -26,7 +26,7 @@ pub trait CollabRepository: Send + Sync {
 	async fn decline_invite(&self, id: InviteId, user_id: UserId)
 	-> Result<()>;
 	async fn find_invite(&self, id: InviteId) -> Result<Option<Invite>>;
-	async fn pending_invites(&self, user_id: UserId) -> Result<Option<Invite>>;
+	async fn pending_invites(&self, user_id: UserId) -> Result<Vec<Invite>>;
 
 	async fn add_member(&self, membership: &Membership) -> Result<()>;
 	async fn is_member(&self, list_id: ListId, user_id: UserId)
@@ -34,4 +34,11 @@ pub trait CollabRepository: Send + Sync {
 	async fn is_owner(&self, list_id: ListId, user_id: UserId) -> Result<bool>;
 
 	async fn members(&self, list_id: ListId) -> Result<Vec<Membership>>;
+	async fn user_lists(&self, user_id: UserId) -> Result<Vec<Membership>>;
+	async fn remove_member(
+		&self,
+		list_id: ListId,
+		user_id: UserId,
+	) -> Result<()>;
+	async fn delete_list(&self, list_id: ListId) -> Result<()>;
 }

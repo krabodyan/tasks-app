@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub struct AuthConfig {
 	pub issuer: String,
 	pub jwks: String,
+	#[serde(default)]
 	pub scope: String,
 }
 

@@ -5,8 +5,8 @@ use infra::config::UpstreamConfig;
 use kernel::{ListId, UserId};
 use reqwest::StatusCode;
 
-use crate::clients::dto::collab::RegisterListRequest;
-use crate::domain::{Memberships, Result};
+use crate::clients::dto::collab::{RegisterListRequest, UserListResponse};
+use crate::domain::{ListRole, Memberships, Result};
 
 fn trace_headers() -> reqwest::header::HeaderMap {
 	let mut headers = reqwest::header::HeaderMap::new();
@@ -82,5 +82,28 @@ impl Memberships for CollabMemberships {
 		resp.error_for_status()?;
 
 		Ok(())
+	}
+
+	#[tracing::instrument(name = "collab.user_lists", skip_all, fields(%user_id))]
+	async fn user_lists(
+		&self,
+		user_id: UserId,
+	) -> Result<Vec<(ListId, ListRole)>> {
+		let url = format!("{}/internal/users/{user_id}/lists", self.base_url);
+
+		let lists: Vec<UserListResponse> = self
+			.client
+			.get(url)
+			.headers(trace_headers())
+			.send()
+			.await?
+			.error_for_status()?
+			.json()
+			.await?;
+
+		Ok(lists
+			.into_iter()
+			.map(|l| (l.list_id, l.role))
+			.collect())
 	}
 }

@@ -325,6 +325,18 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "http://127.0.0.1:8080/health"
+        ]
+      <<: *common-health
 
     environment:
       - TASKFLOW_PG__URL=postgres://taskflow:taskflow@postgres:5432/notifications
@@ -335,3 +347,15 @@ services:
       - TASKFLOW_OTEL__EXPORTER_PORT=9000
       - TASKFLOW_AUTH__ISSUER=https://auth.taskflow.local/realms/taskflow
       - TASKFLOW_AUTH__JWKS=http://keycloak:8080/realms/taskflow/protocol/openid-connect/certs
+
+    labels:
+      - traefik.enable=true
+
+      - traefik.http.routers.notify.rule=PathPrefix(`/api/notify`)
+      - traefik.http.routers.notify.entrypoints=websecure
+      - traefik.http.routers.notify.tls=true
+      - traefik.http.routers.notify.middlewares=notify-strip
+      - traefik.http.middlewares.notify-strip.stripprefix.prefixes=/api/notify
+      - traefik.http.services.notify.loadbalancer.server.port=8080
+      - traefik.http.services.notify.loadbalancer.healthcheck.path=/health
+      - traefik.http.services.notify.loadbalancer.healthcheck.interval=30s

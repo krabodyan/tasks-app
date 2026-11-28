@@ -1,7 +1,7 @@
 use kernel::{ListId, UserId};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::TaskList;
+use crate::domain::{ListRole, TaskList};
 
 #[derive(Debug, Deserialize)]
 pub struct ListCreateRequest {
@@ -30,6 +30,23 @@ impl From<&TaskList> for TaskListResponse {
 		Self {
 			name: l.name().into(),
 			owner_id: l.owner_id(),
+		}
+	}
+}
+
+#[derive(Debug, Serialize)]
+pub struct UserListResponse {
+	id: ListId,
+	name: String,
+	role: ListRole,
+}
+
+impl From<(TaskList, ListRole)> for UserListResponse {
+	fn from((list, role): (TaskList, ListRole)) -> Self {
+		Self {
+			id: list.id(),
+			name: list.name().into(),
+			role,
 		}
 	}
 }

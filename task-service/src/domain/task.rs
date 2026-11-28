@@ -71,7 +71,10 @@ impl Task {
 			assigned_at: None,
 			assignment_state: AssignmentState::None,
 
-			events: vec![TaskEventV1::Created { task_id: id }],
+			events: vec![TaskEventV1::Created {
+				task_id: id,
+				list_id,
+			}],
 		}
 	}
 
@@ -152,8 +155,12 @@ impl Task {
 			return Err(DomainError::AlreadyExists);
 		}
 
-		let event = TaskEventV1::AssignmentRequested { task_id: self.id() };
-		self.events.push(event);
+		self.events.push(TaskEventV1::AssignmentRequested {
+			task_id: self.id(),
+			list_id: self.list_id,
+			assignee_id: user_id,
+			due_date: self.due_date,
+		});
 
 		self.assignee_id = Some(user_id);
 		self.assigned_at = Some(Utc::now());
@@ -167,17 +174,25 @@ impl Task {
 			return;
 		}
 
-		let event = TaskEventV1::AssignmentReverted { task_id: self.id() };
-		self.events.push(event);
+		self.events.push(TaskEventV1::AssignmentReverted {
+			task_id: self.id(),
+			list_id: self.list_id,
+		});
 
 		self.assignee_id = None;
 		self.assigned_at = None;
 		self.assignment_state = AssignmentState::None;
 	}
 
+	pub fn confirm_assignment(&mut self) {
+		if self.assignment_state == AssignmentState::Pending {
+			self.assignment_state = AssignmentState::Confirmed;
+		}
+	}
+
 	pub fn apply(&mut self, patch: TaskPatch) {
-		let event = TaskEventV1::Updated { task_id: self.id() };
-		self.events.push(event);
+		let completed = patch.status == Some(TaskStatus::Done) &&
+			self.status != TaskStatus::Done;
 
 		if let Some(title) = patch.title {
 			self.title = title;
@@ -197,6 +212,19 @@ impl Task {
 			Change::Keep => {}
 			Change::Clear => self.due_date = None,
 			Change::Set(d) => self.due_date = Some(d),
+		}
+
+		self.events.push(TaskEventV1::Updated {
+			task_id: self.id(),
+			list_id: self.list_id,
+			due_date: self.due_date,
+		});
+
+		if completed {
+			self.events.push(TaskEventV1::Completed {
+				task_id: self.id(),
+				list_id: self.list_id,
+			});
 		}
 	}
 

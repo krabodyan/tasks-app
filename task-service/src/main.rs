@@ -9,7 +9,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::clients::CollabMemberships;
 use crate::config::ServiceConfig;
-use crate::handlers::AssignmentDlqHandler;
+use crate::handlers::{
+	AssignmentDlqHandler, AssignmentResultHandler, CollabEventHandler,
+};
 use crate::persistence::{PgTaskListRepository, PgTaskRepository};
 use crate::service::{ListAccess, TaskListService, TaskService};
 
@@ -75,6 +77,52 @@ async fn main() -> Result<()> {
 			}
 
 			tracing::info!("saga task shutdown");
+		});
+	}
+
+	{
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		let handler = AssignmentResultHandler::new(tasks.clone());
+
+		joinset.spawn(async move {
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_ASSIGNMENT_RESULTS,
+				"task-service-results",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "results task error");
+			}
+
+			tracing::info!("results task shutdown");
+		});
+	}
+
+	{
+		let ct = ct.clone();
+		let ch = ch.clone();
+
+		let handler = CollabEventHandler::new(tasks.clone());
+
+		joinset.spawn(async move {
+			let future = infra::amqp::consume(
+				&ch,
+				contracts::Q_TASKS_COLLAB_EVENTS,
+				"task-service-collab",
+				ct,
+				&handler,
+			);
+
+			if let Err(e) = future.await {
+				tracing::error!(error = %e, "collab events task error");
+			}
+
+			tracing::info!("collab events task shutdown");
 		});
 	}
 

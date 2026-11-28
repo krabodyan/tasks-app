@@ -1,10 +1,10 @@
 pg := "postgres://taskflow:taskflow@127.0.0.1:5432"
 public := "https://auth.taskflow.local"
 
-_run service db port:
+_run service db port scope:
     TASKFLOW_AUTH__ISSUER="{{ public }}/realms/taskflow" \
     TASKFLOW_AUTH__JWKS="{{ public }}/realms/taskflow/protocol/openid-connect/certs" \
-    TASKFLOW_AUTH__SCOPE="{{ db }}" \
+    TASKFLOW_AUTH__SCOPE="{{ scope }}" \
     TASKFLOW_COLLAB__URL="127.0.0.1:5002" \
     TASKFLOW_PG__URL={{ pg }}/{{ db }} \
     TASKFLOW_PG__MIGRATIONS_DIR={{ service }}/migrations  \
@@ -16,9 +16,9 @@ _run service db port:
     TASKFLOW_AMQP__URL="amqp://taskflow:taskflow@127.0.0.1:5672/%2f" \
     cargo run -p {{ service }}
 
-run-task: (_run "task-service" "tasks" "5001")
-run-collab: (_run "collab-service" "collab" "5002")
-run-notify: (_run "notification-service" "notifications" "5003")
+run-task: (_run "task-service" "tasks" "5001" "tasks")
+run-collab: (_run "collab-service" "collab" "5002" "collab")
+run-notify: (_run "notification-service" "notifications" "5003" "")
 
 scale count:
     docker compose -p taskflow scale collab-service={{ count }} task-service={{ count }} notification-service={{ count }}

@@ -1,6 +1,8 @@
 use async_trait::async_trait;
-use kernel::{ListId, UserId};
+use contracts::events::TaskEventV1;
+use kernel::ListId;
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use crate::domain::{DomainError, Result, TaskList, TaskListRepository};
 
@@ -58,15 +60,49 @@ impl TaskListRepository for PgTaskListRepository {
 		.map_err(Into::into)
 	}
 
-	async fn find_by_owner(&self, owner: UserId) -> Result<Vec<TaskList>> {
+	async fn delete(&self, list: &TaskList) -> Result<()> {
+		let mut tx = self.pool.begin().await?;
+
+		let res = sqlx::query(
+			"
+			DELETE FROM task_lists
+			WHERE id = $1
+			",
+		)
+		.bind(list.id())
+		.execute(&mut *tx)
+		.await?;
+
+		if res.rows_affected() == 0 {
+			return Err(DomainError::NotFound);
+		}
+
+		let event = TaskEventV1::ListDeleted { list_id: list.id() };
+
+		infra::outbox::insert(
+			&mut tx,
+			event.aggregate_id(),
+			event.routing_key(),
+			event,
+		)
+		.await?;
+
+		tx.commit().await?;
+
+		Ok(())
+	}
+
+	async fn find_by_ids(&self, ids: &[ListId]) -> Result<Vec<TaskList>> {
+		let ids: Vec<Uuid> = ids.iter().copied().map(Uuid::from).collect();
+
 		sqlx::query_as(
 			"
 			SELECT *
 			FROM task_lists
-			WHERE owner = $1
+			WHERE id = ANY($1)
 			",
 		)
-		.bind(owner)
+		.bind(ids)
 		.fetch_all(&self.pool)
 		.await
 		.map_err(Into::into)

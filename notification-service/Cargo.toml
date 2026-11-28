@@ -19,6 +19,9 @@ lapin.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 
+axum.workspace = true
+sqlx.workspace = true
+
 infra = { path = "../infra" }
 kernel = { path = "../kernel" }
 contracts = { path = "../contracts" }

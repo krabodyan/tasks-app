@@ -23,7 +23,7 @@ impl MessageHandler for AssignmentDlqHandler {
 
 	async fn handle(&self, env: Envelope<Self::Event>) -> Result<()> {
 		match env.payload {
-			TaskEventV1::AssignmentRequested { task_id } => {
+			TaskEventV1::AssignmentRequested { task_id, .. } => {
 				tracing::info!("compensate assignment: {task_id}");
 				self.tasks.compensate_assignment(task_id).await?;
 			}

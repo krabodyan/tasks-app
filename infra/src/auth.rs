@@ -93,11 +93,12 @@ where
 				StatusCode::UNAUTHORIZED
 			})?;
 
-		if !data
-			.claims
-			.scope
-			.split(' ')
-			.any(|s| s == verifier.scope)
+		if !verifier.scope.is_empty() &&
+			!data
+				.claims
+				.scope
+				.split(' ')
+				.any(|s| s == verifier.scope)
 		{
 			tracing::trace!(
 				"auth error: missing scope {:?} in {:?}",

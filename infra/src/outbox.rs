@@ -1,13 +1,43 @@
 use std::time::Duration;
 
 use anyhow::Result;
+use contracts::Envelope;
 use lapin::Channel;
+use serde::Serialize;
 use sqlx::PgPool;
+use sqlx::types::Json;
 use tokio_util::sync::CancellationToken;
 
 use crate::amqp;
 
 type OutboxRecord = (uuid::Uuid, String, serde_json::Value);
+
+pub async fn insert<T>(
+	tx: &mut sqlx::PgTransaction<'_>,
+	aggregate_id: uuid::Uuid,
+	routing_key: &str,
+	payload: T,
+) -> sqlx::Result<()>
+where
+	T: Serialize,
+{
+	let mut env = Envelope::new(aggregate_id, payload);
+	env.traceparent = crate::tracing::current_traceparent();
+
+	sqlx::query(
+		"
+		INSERT INTO outbox (id, routing_key, payload)
+		VALUES ($1, $2, $3)
+		",
+	)
+	.bind(env.id())
+	.bind(routing_key)
+	.bind(Json(&env))
+	.execute(&mut **tx)
+	.await?;
+
+	Ok(())
+}
 
 pub struct OutboxRelay {
 	pool: PgPool,

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::extract::{FromRef, State};
 use axum::response::IntoResponse;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use infra::auth::JwtVerifier;
 
 use crate::domain::CollabRepository;
@@ -39,13 +39,10 @@ impl FromRef<AppState> for Arc<dyn CollabRepository> {
 
 impl AppState {
 	#[must_use]
-	pub fn new(
-		auth: JwtVerifier,
-		collab: impl CollabRepository + 'static,
-	) -> Self {
+	pub fn new(auth: JwtVerifier, collab: Arc<dyn CollabRepository>) -> Self {
 		Self {
 			auth: Arc::new(auth),
-			collab: Arc::new(collab),
+			collab,
 		}
 	}
 }
@@ -58,6 +55,7 @@ fn internal_router() -> Router<AppState> {
 	Router::new()
 		.route("/lists", post(internal::register_list))
 		.route("/members/{list_id}/{user_id}", get(internal::check_member))
+		.route("/users/{user_id}/lists", get(internal::user_lists))
 }
 
 pub fn router(state: AppState) -> Router {
@@ -68,6 +66,10 @@ pub fn router(state: AppState) -> Router {
 		.route("/invites/{id}/accept", post(invites::accept_invite))
 		.route("/invites/{id}/decline", post(invites::decline_invite))
 		.route("/members", get(memberships::get_members))
+		.route(
+			"/members/{list_id}/{user_id}",
+			delete(memberships::remove_member),
+		)
 		.nest("/internal", internal_router())
 		.with_state(state)
 }

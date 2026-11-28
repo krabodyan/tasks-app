@@ -1,14 +1,37 @@
-use kernel::TaskId;
+use chrono::{DateTime, Utc};
+use kernel::{ListId, TaskId, UserId};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(tag = "type", content = "data")]
 pub enum TaskEventV1 {
-	Created { task_id: TaskId },
-	Updated { task_id: TaskId },
-	Completed { task_id: TaskId },
-	AssignmentRequested { task_id: TaskId },
-	AssignmentReverted { task_id: TaskId },
+	Created {
+		task_id: TaskId,
+		list_id: ListId,
+	},
+	Updated {
+		task_id: TaskId,
+		list_id: ListId,
+		due_date: Option<DateTime<Utc>>,
+	},
+	Completed {
+		task_id: TaskId,
+		list_id: ListId,
+	},
+	AssignmentRequested {
+		task_id: TaskId,
+		list_id: ListId,
+		assignee_id: UserId,
+		due_date: Option<DateTime<Utc>>,
+	},
+	AssignmentReverted {
+		task_id: TaskId,
+		list_id: ListId,
+	},
+	ListDeleted {
+		list_id: ListId,
+	},
 }
 
 impl TaskEventV1 {
@@ -18,7 +41,8 @@ impl TaskEventV1 {
 			self,
 			Self::Created { .. } |
 				Self::Updated { .. } |
-				Self::Completed { .. }
+				Self::Completed { .. } |
+				Self::ListDeleted { .. }
 		)
 	}
 
@@ -46,17 +70,32 @@ impl TaskEventV1 {
 			Self::AssignmentReverted { .. } => {
 				crate::RK_TASK_ASSIGNMENT_REVERTED
 			}
+
+			Self::ListDeleted { .. } => crate::RK_TASK_LIST_DELETED,
 		}
 	}
 
 	#[must_use]
-	pub fn task_id(&self) -> TaskId {
+	pub fn list_id(&self) -> ListId {
 		match self {
-			Self::Created { task_id } |
-			Self::Updated { task_id } |
-			Self::Completed { task_id } |
-			Self::AssignmentRequested { task_id } |
-			Self::AssignmentReverted { task_id } => *task_id,
+			Self::Created { list_id, .. } |
+			Self::Updated { list_id, .. } |
+			Self::Completed { list_id, .. } |
+			Self::AssignmentRequested { list_id, .. } |
+			Self::AssignmentReverted { list_id, .. } |
+			Self::ListDeleted { list_id } => *list_id,
+		}
+	}
+
+	#[must_use]
+	pub fn aggregate_id(&self) -> Uuid {
+		match self {
+			Self::Created { task_id, .. } |
+			Self::Updated { task_id, .. } |
+			Self::Completed { task_id, .. } |
+			Self::AssignmentRequested { task_id, .. } |
+			Self::AssignmentReverted { task_id, .. } => (*task_id).into(),
+			Self::ListDeleted { list_id } => (*list_id).into(),
 		}
 	}
 }

@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use kernel::{ListId, TaskId, UserId};
+use kernel::{ListId, TaskId};
 
 use crate::domain::{Result, Task, TaskList};
 
@@ -16,5 +16,6 @@ pub trait TaskRepository: Send + Sync {
 pub trait TaskListRepository: Send + Sync {
 	async fn insert(&self, list: &TaskList) -> Result<()>;
 	async fn find_by_id(&self, id: ListId) -> Result<Option<TaskList>>;
-	async fn find_by_owner(&self, owner: UserId) -> Result<Vec<TaskList>>;
+	async fn delete(&self, list: &TaskList) -> Result<()>;
+	async fn find_by_ids(&self, ids: &[ListId]) -> Result<Vec<TaskList>>;
 }

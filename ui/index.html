@@ -329,7 +329,7 @@ const ROLE = { owner: 'власник', member: 'учасник' };
 /* ---------------- plain helpers ---------------- */
 
 function loadStore() {
-  const empty = { accounts: {}, active: null, lists: {} };
+  const empty = { accounts: {}, active: null };
   try {
     return { ...empty, ...(JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}) };
   } catch {
@@ -627,49 +627,27 @@ function App() {
   const [selectedId, setSelectedId] = useState(null);
   useEffect(() => setSelectedId(null), [store.active]);
 
-  const rememberList = useCallback((id, name) => {
-    setStore((s) => {
-      if (!s.active) return s;
-      const lists = s.lists[s.active] ?? [];
-      const existing = lists.find((l) => l.id === id);
-      let next;
-      if (existing) {
-        if (!name || existing.name === name) return s;
-        next = lists.map((l) => (l.id === id ? { ...l, name } : l));
-      } else {
-        next = [...lists, { id, name: name || shortId(id) }];
-      }
-      return { ...s, lists: { ...s.lists, [s.active]: next } };
-    });
-  }, []);
+  const [lists, setLists] = useState([]);
 
-  const forgetList = (id) => {
-    setStore((s) => ({
-      ...s,
-      lists: { ...s.lists, [s.active]: (s.lists[s.active] ?? []).filter((l) => l.id !== id) },
-    }));
-    if (selectedId === id) setSelectedId(null);
-  };
+  const loadLists = useCallback(async () => {
+    if (!store.active) return setLists([]);
+    const res = await api('GET', '/api/tasks/lists');
+    setLists(res.ok ? res.json : []);
+  }, [api, store.active]);
+
+  useEffect(() => { loadLists(); }, [loadLists]);
 
   const createList = async (name) => {
     const res = await api('POST', '/api/tasks/lists', { name });
     if (!res.ok) return toast(explain(res));
-    rememberList(res.json.id, name);
+    await loadLists();
     setSelectedId(res.json.id);
   };
 
-  const current = useList(api, selectedId, store.active, rememberList);
+  const current = useList(api, selectedId, store.active);
 
   const nameOf = (sub) => store.accounts[sub]?.username || shortId(sub);
-  const listName = (id) => {
-    for (const lists of Object.values(store.lists)) {
-      const found = lists.find((l) => l.id === id);
-      if (found) return found.name;
-    }
-    return shortId(id);
-  };
-
-  const myLists = store.active ? (store.lists[store.active] ?? []) : [];
+  const listName = (id) => lists.find((l) => l.id === id)?.name ?? shortId(id);
 
   return html`
     <${Header}
@@ -680,10 +658,9 @@ function App() {
     <main className="layout">
       <${Sidebar}
         active=${store.active}
-        lists=${myLists}
+        lists=${lists}
         selectedId=${selectedId}
         onOpen=${setSelectedId}
-        onForget=${forgetList}
         onCreate=${createList}
       />
       <${Board}
@@ -703,7 +680,7 @@ function App() {
         list=${current.list}
         nameOf=${nameOf}
         listName=${listName}
-        onOpenList=${(id) => { rememberList(id); setSelectedId(id); }}
+        onOpenList=${async (id) => { await loadLists(); setSelectedId(id); }}
       />
     </main>
     <${RequestLog} entries=${log} onClear=${() => setLog([])} />
@@ -713,7 +690,7 @@ function App() {
 
 /* ---------------- data hook ---------------- */
 
-function useList(api, listId, active, onLoaded) {
+function useList(api, listId, active) {
   const [state, setState] = useState({ list: null, tasks: [], error: null, loading: false });
   const requestRef = useRef(0);
 
@@ -747,8 +724,7 @@ function useList(api, listId, active, onLoaded) {
       error: null,
       loading: false,
     });
-    onLoaded(listId, listRes.json.name);
-  }, [api, listId, active, onLoaded]);
+  }, [api, listId, active]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -783,7 +759,7 @@ function Header({ store, onLogin, onLogout }) {
 
 /* ---------------- sidebar ---------------- */
 
-function Sidebar({ active, lists, selectedId, onOpen, onForget, onCreate }) {
+function Sidebar({ active, lists, selectedId, onOpen, onCreate }) {
   const [name, setName] = useState('');
   const [openId, setOpenId] = useState('');
 
@@ -795,12 +771,7 @@ function Sidebar({ active, lists, selectedId, onOpen, onForget, onCreate }) {
           ${lists.map((list) => html`
             <li key=${list.id} className=${list.id === selectedId ? 'current' : ''}>
               <button className="open" title=${list.id} onClick=${() => onOpen(list.id)}>${list.name}</button>
-              <button
-                className="btn quiet small"
-                title="Прибрати з меню"
-                aria-label=${`Прибрати ${list.name} з меню`}
-                onClick=${() => onForget(list.id)}
-              >×</button>
+              <span className="muted small">${ROLE[list.role] ?? list.role}</span>
             </li>
           `)}
           ${!active && html`<li className="empty muted small">Увійдіть, щоб побачити списки.</li>`}

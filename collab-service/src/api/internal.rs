@@ -5,7 +5,7 @@ use kernel::{ListId, UserId};
 
 use super::Collab;
 use super::error::{ApiError, Result};
-use crate::api::dto::internal::RegisterListRequest;
+use crate::api::dto::internal::{RegisterListRequest, UserListResponse};
 use crate::domain::Membership;
 
 pub async fn check_member(
@@ -34,4 +34,18 @@ pub async fn register_list(
 	tracing::info!(list_id = %req.list_id, owner_id = %req.owner_id, "list registered");
 
 	Ok(StatusCode::CREATED)
+}
+
+pub async fn user_lists(
+	State(collab): Collab,
+	Path(user_id): Path<UserId>,
+) -> Result<Json<Vec<UserListResponse>>> {
+	Ok(Json(
+		collab
+			.user_lists(user_id)
+			.await?
+			.into_iter()
+			.map(UserListResponse::from)
+			.collect(),
+	))
 }

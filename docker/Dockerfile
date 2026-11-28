@@ -64,6 +64,7 @@ ENTRYPOINT [ "/usr/local/bin/collab-service" ]
 # ----------------------------------------------
 
 FROM runtime-base AS notification-service
+COPY /notification-service/migrations/ /app/migrations
 COPY --from=builder /app/target/release/notification-service /usr/local/bin/
 
 ENTRYPOINT [ "/usr/local/bin/notification-service" ]
